@@ -1404,6 +1404,9 @@ with setup commands.
 
 **Goal:** Define safe, framework-independent domain types.
 
+**Implementation status:** Completed on 2026-11-26. Acceptance checks
+passed; awaiting reviewer approval before Phase 2.
+
 **Tasks** 1. Define `OrderSide`, `OrderType`, and `OrderStatus`. 2.
 Define market identifier rules. 3. Define price and quantity
 representation. 4. Implement parsing/validation for decimal strings. 5.
@@ -1416,9 +1419,15 @@ rules.
 **Deliverables** - Domain types and value objects. - Financial precision
 policy documented. - Unit tests.
 
-**Acceptance criteria** - Invalid decimal values are rejected. -
-Precision is deterministic. - Financial values serialize safely as
-strings. - Domain module has no framework, Prisma, or Kafka imports.
+**Acceptance criteria**
+
+- [x] Invalid decimal values are rejected, including excess precision.
+- [x] Eight-place fixed precision is represented and compared with `bigint`.
+- [x] Price, quantity, and market values serialize as strings.
+- [x] Domain module has no framework, Prisma, or Kafka imports.
+- [x] Tests cover market syntax, numeric precision, positivity, order
+  invariants, and status transitions.
+- [x] Type-check, lint, and all tests pass (`pnpm test`: 6 files, 25 tests).
 
 **Stop for review.**
 

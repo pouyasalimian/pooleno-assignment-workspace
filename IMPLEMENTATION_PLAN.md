@@ -1374,6 +1374,9 @@ phase and wait for reviewer approval.
 **Goal:** Establish a clean, reproducible TypeScript project before
 implementing business logic.
 
+**Implementation status:** Completed on 2026-11-26. Acceptance checks
+passed; awaiting reviewer approval before Phase 1.
+
 **Tasks** 1. Inspect the existing repository before changing anything.
 2. Identify the current package manager and existing framework, if any.
 3. Preserve useful existing conventions; do not replace the stack
@@ -1387,9 +1390,13 @@ format, lint, type-check, and tests.
 mode. - Lint/format/test configuration. - `.env.example`. - Short README
 with setup commands.
 
-**Acceptance criteria** - Clean install works. - Type-check passes. -
-Lint passes. - Test runner executes a sample test. - No business logic
-or infrastructure complexity has been added prematurely.
+**Acceptance criteria**
+
+- [x] Clean install works (`pnpm install --frozen-lockfile --offline`).
+- [x] Type-check passes (`pnpm typecheck`).
+- [x] Lint passes (`pnpm lint`).
+- [x] Test runner executes tests (`pnpm test`: 2 files, 3 tests passed).
+- [x] No order-domain business logic has been introduced in this phase.
 
 **Stop for review.**
 

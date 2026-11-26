@@ -6,12 +6,13 @@ services:
     environment:
       POSTGRES_USER: pooleno
       POSTGRES_PASSWORD: local-dev-password
+      POSTGRES_DB: pooleno_orders
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U webhook -d webhook_service"]
+      test: ["CMD-SHELL", "pg_isready -U pooleno -d pooleno_orders"]
       interval: 5s
       timeout: 3s
       retries: 10

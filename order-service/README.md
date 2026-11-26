@@ -4,24 +4,23 @@ NestJS and TypeScript starter for the Pooleno order-processing code challenge. T
 
 ## Local infrastructure
 
-PostgreSQL is managed manually. Start only Kafka with:
+The repository root Compose file starts PostgreSQL and Kafka:
 
 ```bash
+cd ..
 docker compose up -d
 ```
 
-Kafka is available to host processes at `localhost:9092`. Stop it with `docker compose down`.
+PostgreSQL is available at `localhost:5432`, and Kafka at `localhost:9092`. Stop them with `docker compose down`.
 
 ## Application setup
 
-Requirements: Node.js 24, pnpm 10, and PostgreSQL.
+Requirements: Node.js 24 and pnpm 10.
 
 ```bash
 pnpm install
 cp .env.example .env
-pnpm db:generate
-pnpm db:migrate
 pnpm start:dev
 ```
 
-The initial Prisma schema and migrations will be added in the implementation phases. Health endpoints are `GET /api/v1/health/check` and `GET /api/v1/health/status`.
+The initial data model and migrations will be added in their implementation phase. Health endpoints are `GET /api/v1/health/check` and `GET /api/v1/health/status`.

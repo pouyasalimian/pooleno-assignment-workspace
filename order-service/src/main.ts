@@ -1,10 +1,11 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { SwaggerConfig } from './configs/swagger.config.js';
 
 async function bootstrap() {
+  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
 
@@ -32,5 +33,6 @@ async function bootstrap() {
   }
 
   await app.listen(port);
+  logger.log(`Application listening on port ${port}`);
 }
 await bootstrap();

@@ -1,6 +1,7 @@
 import { InvalidFinancialValueError } from '../../errors/domain-error.js';
 
 export const FINANCIAL_DECIMAL_PLACES = 8;
+export const MAX_FINANCIAL_INTEGER_DIGITS = 30;
 const SCALE_FACTOR = 10n ** BigInt(FINANCIAL_DECIMAL_PLACES);
 
 export function parsePositiveUnits(value: string, label: string): bigint {
@@ -16,6 +17,11 @@ export function parsePositiveUnits(value: string, label: string): bigint {
   }
 
   const [, integerPart, fractionPart = ''] = match;
+  if (integerPart.replace(/^0+/, '').length > MAX_FINANCIAL_INTEGER_DIGITS) {
+    throw new InvalidFinancialValueError(
+      `${label} supports at most ${MAX_FINANCIAL_INTEGER_DIGITS} integer digits`,
+    );
+  }
   if (fractionPart.length > FINANCIAL_DECIMAL_PLACES) {
     throw new InvalidFinancialValueError(
       `${label} supports at most ${FINANCIAL_DECIMAL_PLACES} fractional digits`,

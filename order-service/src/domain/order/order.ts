@@ -16,6 +16,12 @@ export interface CreateOrderInput {
   createdAt?: Date;
 }
 
+export interface RestoreOrderInput extends CreateOrderInput {
+  remainingQuantity: Quantity;
+  status: OrderStatus;
+  updatedAt: Date;
+}
+
 export class Order {
   private constructor(
     readonly id: string,
@@ -71,6 +77,21 @@ export class Order {
       OrderStatus.OPEN,
       now,
       now,
+    );
+  }
+
+  static restore(input: RestoreOrderInput): Order {
+    return new Order(
+      input.id,
+      input.market,
+      input.side,
+      input.type,
+      input.price,
+      input.quantity,
+      input.remainingQuantity,
+      input.status,
+      input.createdAt ?? new Date(),
+      input.updatedAt,
     );
   }
 

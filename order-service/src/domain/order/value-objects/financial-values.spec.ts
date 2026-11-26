@@ -1,5 +1,8 @@
 import { InvalidFinancialValueError } from '../../errors/domain-error.js';
-import { FINANCIAL_DECIMAL_PLACES } from './financial-precision.js';
+import {
+  FINANCIAL_DECIMAL_PLACES,
+  MAX_FINANCIAL_INTEGER_DIGITS,
+} from './financial-precision.js';
 import { Price } from './price.js';
 import { Quantity } from './quantity.js';
 
@@ -36,6 +39,9 @@ describe('financial value objects', () => {
     expect(() => Price.parse('1.000000000')).toThrow(
       `at most ${FINANCIAL_DECIMAL_PLACES} fractional digits`,
     );
+    expect(() =>
+      Price.parse('1'.repeat(MAX_FINANCIAL_INTEGER_DIGITS + 1)),
+    ).toThrow(`at most ${MAX_FINANCIAL_INTEGER_DIGITS} integer digits`);
   });
 
   it('compares exact units and permits subtraction to zero only', () => {

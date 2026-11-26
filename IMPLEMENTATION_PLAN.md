@@ -1547,6 +1547,12 @@ client setup. - Repository adapters. - Persistence integration tests.
 
 ## Phase 5 --- Transaction boundary and matching persistence
 
+**Implementation status:** Implemented on 2026-11-26. Type-check, lint,
+and all unit tests pass. PostgreSQL integration tests now cover transactional
+rollback and startup recovery, but were skipped in this environment because
+`TEST_DATABASE_URL` is not set. Run them against the configured test database
+before marking Phase 5 complete or starting Phase 6.
+
 **Goal:** Persist order placement and matching results atomically.
 
 **Tasks** 1. Define `PlaceOrder` command and use case. 2. Define
@@ -1565,11 +1571,15 @@ recovery.
 repositories/unit of work. - Market mutex/lock abstraction for the
 single process. - Order-book rebuild service. - Integration tests.
 
-**Acceptance criteria** - Order, trade, and outbox writes are atomic. -
-Failed database transactions do not mutate the in-memory book. - Active
-orders rebuild with deterministic FIFO order. - Concurrent requests for
-the same market are serialized in the single-process deployment. - No
-distributed lock is claimed or implied.
+**Acceptance criteria**
+
+- [x] Order, trade, and outbox writes share one Prisma transaction.
+- [x] Failed persistence leaves the in-memory book unchanged.
+- [x] Active orders rebuild in deterministic `(createdAt, id)` FIFO order.
+- [x] Same-market requests serialize within the single process.
+- [x] Lock behavior is documented as process-local; no distributed lock is claimed.
+- [x] Type-check, lint, and unit tests pass (`pnpm test`: 16 files, 51 tests).
+- [ ] PostgreSQL integration tests pass against `TEST_DATABASE_URL` (not run: variable unavailable).
 
 **Stop for review.**
 

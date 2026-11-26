@@ -4,6 +4,8 @@ import type { MarketSymbol } from '../../domain/order/value-objects/market-symbo
 export interface OrderRepository {
   findById(id: string): Promise<Order | null>;
   findActiveByMarket(market: MarketSymbol): Promise<Order[]>;
+  findAllActive(): Promise<Order[]>;
+  create(order: Order): Promise<void>;
   save(order: Order): Promise<void>;
   saveMany(orders: readonly Order[]): Promise<void>;
 }

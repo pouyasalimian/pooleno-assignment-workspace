@@ -24,6 +24,20 @@ export class PrismaOrderRepository implements OrderRepository {
     return records.map((record) => OrderMapper.toDomain(record));
   }
 
+  async findAllActive(): Promise<Order[]> {
+    const records = await this.prisma.order.findMany({
+      where: {
+        status: { in: [OrderStatus.OPEN, OrderStatus.PARTIALLY_FILLED] },
+      },
+      orderBy: [{ market: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return records.map((record) => OrderMapper.toDomain(record));
+  }
+
+  async create(order: Order): Promise<void> {
+    await this.prisma.order.create({ data: OrderMapper.toCreateInput(order) });
+  }
+
   async save(order: Order): Promise<void> {
     await this.prisma.order.upsert({
       where: { id: order.id },

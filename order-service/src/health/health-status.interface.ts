@@ -5,5 +5,6 @@ export interface HealthStatus {
   app: 'up';
   dependencies: {
     postgresql: { status: DependencyStatus };
+    kafka: { status: DependencyStatus };
   };
 }

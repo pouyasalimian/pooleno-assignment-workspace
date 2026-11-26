@@ -1,24 +1,57 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Kafka } from 'kafkajs';
 import { PrismaService } from '../infrastructure/database/prisma.service.js';
 import { DEPENDENCY_CHECK_TIMEOUT_MS } from './health.constants.js';
 import type { HealthStatus } from './health-status.interface.js';
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   async status(): Promise<HealthStatus> {
-    const postgresqlUp = await this.isAvailable(
-      () => this.prisma.$queryRaw`SELECT 1`,
-    );
+    const [postgresqlUp, kafkaUp] = await Promise.all([
+      this.isAvailable(() => this.prisma.$queryRaw`SELECT 1`),
+      this.isAvailable(() => this.checkKafka()),
+    ]);
 
     return {
-      status: postgresqlUp ? 'ok' : 'error',
+      status: postgresqlUp && kafkaUp ? 'ok' : 'error',
       app: 'up',
       dependencies: {
         postgresql: { status: postgresqlUp ? 'up' : 'down' },
+        kafka: { status: kafkaUp ? 'up' : 'down' },
       },
     };
+  }
+
+  private async checkKafka(): Promise<void> {
+    const brokers = this.config
+      .getOrThrow<string>('KAFKA_BROKERS')
+      .split(',')
+      .map((broker) => broker.trim())
+      .filter(Boolean);
+    const kafka = new Kafka({
+      clientId: this.config.get<string>(
+        'KAFKA_CLIENT_ID',
+        'pooleno-order-service-health',
+      ),
+      brokers,
+      connectionTimeout: DEPENDENCY_CHECK_TIMEOUT_MS,
+      requestTimeout: DEPENDENCY_CHECK_TIMEOUT_MS,
+      retry: { retries: 0 },
+    });
+    const admin = kafka.admin();
+
+    try {
+      await admin.connect();
+      await admin.describeCluster();
+    } finally {
+      await admin.disconnect().catch(() => undefined);
+    }
   }
 
   private async isAvailable(check: () => Promise<unknown>): Promise<boolean> {

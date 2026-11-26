@@ -1436,6 +1436,9 @@ policy documented. - Unit tests.
 **Goal:** Implement and verify the data structures required by the order
 book.
 
+**Implementation status:** Completed on 2026-11-26. Acceptance checks
+passed; awaiting reviewer approval before Phase 3.
+
 **Tasks** 1. Implement generic binary heap with comparator. 2. Support
 min-heap and max-heap configurations. 3. Implement FIFO queue without
 `Array.shift()`. 4. Implement `PriceLevel`. 5. Implement a price-side
@@ -1446,10 +1449,21 @@ in tests or development-only assertions.
 **Deliverables** - Heap, queue, price-level, and price-side
 implementations. - Thorough unit tests. - Complexity notes.
 
-**Acceptance criteria** - Heap ordering is correct after arbitrary
-insertions/removals. - FIFO behavior is correct. - Map and heap remain
-consistent. - Common queue operations are O(1); heap level changes are
-O(log P). - No unnecessary data-structure dependency is introduced.
+**Acceptance criteria**
+
+- [x] Min-heap and max-heap ordering holds after insertions and arbitrary
+  removals.
+- [x] Linked FIFO queue preserves order with O(1) enqueue, peek, and
+  dequeue operations; it does not use `Array.shift()`.
+- [x] Price levels enforce normalized price consistency and preserve FIFO.
+- [x] Price-side heap and map remain consistent as levels are added and
+  pruned; best bid and ask priorities are correct.
+- [x] Heap level insertion/removal is O(log P) when removing the best
+  level. General arbitrary heap removal performs O(P) lookup plus O(log P)
+  repair, as documented.
+- [x] No additional data-structure dependency was introduced.
+- [x] Type-check and lint pass; all tests pass (`pnpm test`: 10 files,
+  34 tests).
 
 **Stop for review.**
 

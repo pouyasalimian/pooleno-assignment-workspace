@@ -32,4 +32,13 @@ export class PriceLevel {
   dequeue(): Order | undefined {
     return this.orders.dequeue();
   }
+
+  replaceHead(expected: Order, replacement: Order): boolean {
+    if (replacement.price.key !== this.price.key) {
+      throw new OrderInvariantError(
+        'Replacement order price must match its containing price level',
+      );
+    }
+    return this.orders.replaceHead(expected, replacement);
+  }
 }

@@ -11,6 +11,7 @@ describe('FifoQueue', () => {
     expect(queue.head).toBe('first');
     expect(queue.tail).toBe('second');
     expect(queue.size).toBe(2);
+    expect([...queue]).toEqual(['first', 'second']);
     expect(queue.dequeue()).toBe('first');
     expect(queue.dequeue()).toBe('second');
     expect(queue.head).toBeUndefined();

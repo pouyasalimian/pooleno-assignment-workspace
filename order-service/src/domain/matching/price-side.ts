@@ -1,6 +1,7 @@
 import { OrderInvariantError } from '../errors/domain-error.js';
 import { Order } from '../order/order.js';
 import { OrderSide } from '../order/enums/order-side.js';
+import { OrderStatus } from '../order/enums/order-status.js';
 import { MarketSymbol } from '../order/value-objects/market-symbol.js';
 import { Price } from '../order/value-objects/price.js';
 import { BinaryHeap } from './binary-heap.js';
@@ -43,10 +44,20 @@ export class PriceSide {
     return this.levelsByPrice.get(price.key);
   }
 
+  *levelsInPriorityOrder(): IterableIterator<PriceLevel> {
+    yield* this.levels.inPriorityOrder();
+  }
+
   add(order: Order): PriceLevel {
     if (order.market.value !== this.market.value || order.side !== this.side) {
       throw new OrderInvariantError(
         'Order market and side must match its price side',
+      );
+    }
+
+    if (order.status === OrderStatus.FILLED || order.remainingQuantity.isZero) {
+      throw new OrderInvariantError(
+        'Filled orders cannot rest in a price side',
       );
     }
 
@@ -71,6 +82,21 @@ export class PriceSide {
     }
 
     return order;
+  }
+
+  replaceBestOrder(expected: Order, replacement: Order): boolean {
+    if (
+      replacement.market.value !== this.market.value ||
+      replacement.side !== this.side
+    ) {
+      throw new OrderInvariantError(
+        'Replacement order market and side must match its price side',
+      );
+    }
+
+    const level = this.peekBestLevel();
+    if (!level || level.peek() !== expected) return false;
+    return level.replaceHead(expected, replacement);
   }
 
   /** Removes an empty level from both indexes; non-empty levels are preserved. */

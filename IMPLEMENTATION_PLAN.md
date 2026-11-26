@@ -1472,6 +1472,9 @@ implementations. - Thorough unit tests. - Complexity notes.
 **Goal:** Implement the complete in-memory matching behavior without
 persistence or HTTP.
 
+**Implementation status:** Completed on 2026-11-26. Acceptance checks
+passed; awaiting reviewer approval before Phase 4.
+
 **Tasks** 1. Implement one order book per market. 2. Add buy max-heap
 and sell min-heap. 3. Implement crossing-price checks. 4. Implement
 price priority and FIFO. 5. Implement partial fills. 6. Implement
@@ -1486,11 +1489,22 @@ cases and invariants. 11. Document complexity.
 **Deliverables** - `MatchingEngine`. - `OrderBook`. - Matching
 result/plan types. - Unit tests and complexity notes.
 
-**Acceptance criteria** - Price priority, FIFO, and partial execution
-all work. - One order can match multiple resting orders and price
-levels. - No overfill or negative remaining quantity. - Tests prove the
-documented complexity assumptions at the data-structure level. -
-Matching code has no database, HTTP, or Kafka dependency.
+**Acceptance criteria**
+
+- [x] Price priority, FIFO, and partial execution work for buys and sells.
+- [x] One incoming order can match multiple resting orders and price
+  levels, and trades use the resting order's price.
+- [x] Remaining quantities stay non-negative and fills do not exceed
+  either order's remainder.
+- [x] Matching returns the updated incoming order, resting-order changes,
+  trades, and whether the incoming order rests.
+- [x] Planning does not mutate the book; applying a stale or foreign plan
+  is rejected before mutation.
+- [x] Matching complexity and data-structure behavior are documented and
+  covered by tests.
+- [x] Matching code has no database, HTTP, or Kafka dependency.
+- [x] Type-check and lint pass; all tests pass (`pnpm test`: 11 files,
+  43 tests).
 
 **Stop for review.**
 

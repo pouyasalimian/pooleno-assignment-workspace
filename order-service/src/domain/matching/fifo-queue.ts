@@ -46,6 +46,12 @@ export class FifoQueue<T> {
     return node.value;
   }
 
+  replaceHead(expected: T, replacement: T): boolean {
+    if (!this.first || this.first.value !== expected) return false;
+    this.first.value = replacement;
+    return true;
+  }
+
   toArray(): T[] {
     const values: T[] = [];
     let node = this.first;
@@ -54,5 +60,13 @@ export class FifoQueue<T> {
       node = node.next;
     }
     return values;
+  }
+
+  *[Symbol.iterator](): IterableIterator<T> {
+    let node = this.first;
+    while (node) {
+      yield node.value;
+      node = node.next;
+    }
   }
 }

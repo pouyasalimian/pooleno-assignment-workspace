@@ -16,6 +16,26 @@ export class BinaryHeap<T> {
     return [...this.values];
   }
 
+  /** Yields heap values in priority order without changing the live heap. */
+  *inPriorityOrder(): IterableIterator<T> {
+    if (this.values.length === 0) return;
+
+    const candidates = new BinaryHeap<number>((left, right) =>
+      this.compare(this.values[left]!, this.values[right]!),
+    );
+    candidates.push(0);
+
+    while (candidates.size > 0) {
+      const index = candidates.pop()!;
+      yield this.values[index]!;
+
+      const left = index * 2 + 1;
+      const right = left + 1;
+      if (left < this.values.length) candidates.push(left);
+      if (right < this.values.length) candidates.push(right);
+    }
+  }
+
   push(value: T): void {
     this.values.push(value);
     this.bubbleUp(this.values.length - 1);

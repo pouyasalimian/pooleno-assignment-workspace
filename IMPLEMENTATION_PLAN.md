@@ -1585,6 +1585,14 @@ single process. - Order-book rebuild service. - Integration tests.
 
 ## Phase 6 --- HTTP API and request validation
 
+**Implementation status:** Implemented on 2026-11-26. Type-check, lint,
+unit tests, and build pass. HTTP integration coverage is added, but the
+test process could not bind a loopback socket in this environment (`listen
+EPERM`); it is opt-in with `RUN_HTTP_API_TESTS=1`. PostgreSQL-dependent
+integration tests also require their configured test database. Run both
+integration suites in an environment with loopback access and `TEST_DATABASE_URL`
+before marking Phase 6 complete.
+
 **Goal:** Expose the order workflow through a small, well-validated API.
 
 **Tasks** 1. Select or use the existing HTTP framework. 2. Implement
@@ -1599,11 +1607,16 @@ tests.
 **Deliverables** - HTTP controllers/routes. - DTOs and validation. - API
 integration tests. - Updated README with API examples.
 
-**Acceptance criteria** - Invalid requests return appropriate 4xx
-responses. - Valid requests persist and return an order. - Matching
-results are reflected in order/trade reads. - API does not publish
-directly to Kafka. - API does not call the mock external API
-synchronously.
+**Acceptance criteria**
+
+- [x] DTO validation rejects malformed values and unknown fields.
+- [x] Orders, order-book levels, and trades have HTTP read routes with pagination where applicable.
+- [x] Errors use a consistent structured response, including domain validation and missing orders.
+- [x] Successful order response documents database plus outbox commit semantics.
+- [x] HTTP layer has no Kafka publisher or external API dependency.
+- [x] Type-check, lint, unit tests, and build pass.
+- [ ] HTTP integration tests pass with loopback access (`RUN_HTTP_API_TESTS=1`; not run because this environment returns `listen EPERM`).
+- [ ] PostgreSQL-backed API behavior is exercised against `TEST_DATABASE_URL` (not run: variable unavailable).
 
 **Stop for review.**
 

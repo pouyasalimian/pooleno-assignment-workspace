@@ -1,6 +1,15 @@
 import { Module } from '@nestjs/common';
 import { HealthModule } from './health/health.module.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
+import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
+import { PresentationModule } from './presentation/presentation.module.js';
 
-@Module({ imports: [InfrastructureModule, HealthModule] })
+@Module({
+  imports: [
+    InfrastructureModule,
+    PersistenceModule,
+    HealthModule,
+    PresentationModule,
+  ],
+})
 export class AppModule {}

@@ -3,11 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { SwaggerConfig } from './configs/swagger.config.js';
+import { HttpErrorFilter } from './presentation/shared/http-error.filter.js';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
+  app.useGlobalFilters(new HttpErrorFilter());
 
   app.setGlobalPrefix('api/v1');
 

@@ -48,6 +48,8 @@ function harness() {
           findById: async () => null,
           findActiveByMarket: async () => [],
           findAllActive: async () => [],
+          findPage: async () => [],
+          count: async () => 0,
           create: async (order) => {
             persisted.orders.push(order);
           },
@@ -60,6 +62,8 @@ function harness() {
         },
         trades: {
           findByOrderId: async () => [],
+          findPage: async () => [],
+          count: async () => 0,
           saveMany: async (trades) => {
             persisted.trades.push(...trades);
           },

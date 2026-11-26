@@ -34,6 +34,19 @@ export class PrismaOrderRepository implements OrderRepository {
     return records.map((record) => OrderMapper.toDomain(record));
   }
 
+  async findPage(offset: number, limit: number): Promise<Order[]> {
+    const records = await this.prisma.order.findMany({
+      skip: offset,
+      take: limit,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return records.map((record) => OrderMapper.toDomain(record));
+  }
+
+  count(): Promise<number> {
+    return this.prisma.order.count();
+  }
+
   async create(order: Order): Promise<void> {
     await this.prisma.order.create({ data: OrderMapper.toCreateInput(order) });
   }

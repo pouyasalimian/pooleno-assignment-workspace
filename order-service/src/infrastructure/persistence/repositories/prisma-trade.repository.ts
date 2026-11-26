@@ -14,6 +14,19 @@ export class PrismaTradeRepository implements TradeRepository {
     return records.map((record) => TradeMapper.toDomain(record));
   }
 
+  async findPage(offset: number, limit: number): Promise<Trade[]> {
+    const records = await this.prisma.trade.findMany({
+      skip: offset,
+      take: limit,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return records.map((record) => TradeMapper.toDomain(record));
+  }
+
+  count(): Promise<number> {
+    return this.prisma.trade.count();
+  }
+
   async saveMany(trades: readonly Trade[]): Promise<void> {
     if (trades.length === 0) return;
     await this.prisma.trade.createMany({

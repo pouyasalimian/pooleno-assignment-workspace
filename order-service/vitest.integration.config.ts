@@ -1,4 +1,7 @@
 import { defineConfig } from 'vitest/config';
+import { config as loadEnvironment } from 'dotenv';
+
+loadEnvironment({ path: '.env.test', override: false });
 
 export default defineConfig({
   test: {

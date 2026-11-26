@@ -1512,6 +1512,10 @@ result/plan types. - Unit tests and complexity notes.
 
 **Goal:** Create the durable data model using Prisma.
 
+**Implementation status:** Completed on 2026-11-26. The user verified the
+Prisma migration and PostgreSQL-backed persistence behavior; ready for
+review before Phase 5.
+
 **Tasks** 1. Add PostgreSQL to local development configuration. 2.
 Configure Prisma and `DATABASE_URL`. 3. Create enums and models for: -
 Order; - Trade; - OutboxEvent; - ProcessedEvent. 4. Use `Decimal` fields
@@ -1526,11 +1530,18 @@ using PostgreSQL.
 **Deliverables** - `schema.prisma`. - Initial migration(s). - Prisma
 client setup. - Repository adapters. - Persistence integration tests.
 
-**Acceptance criteria** - Migrations apply to a clean database. -
-Decimal values round-trip without precision loss. - Relations and
-indexes match the design. - Duplicate processed event IDs are rejected
-by the database. - Prisma-specific types stay inside infrastructure. -
-Tests prove transaction rollback behavior.
+**Acceptance criteria**
+
+- [x] Migration applies to a clean PostgreSQL database (verified by user).
+- [x] Decimal values round-trip through Prisma mappers and PostgreSQL
+  without precision loss.
+- [x] Relations, indexes, and SQL check constraints match the design.
+- [x] Duplicate processed event IDs are rejected by the database primary
+  key.
+- [x] Prisma-specific types stay inside infrastructure.
+- [x] PostgreSQL integration tests prove transaction rollback behavior.
+- [x] Prisma validation/client generation, type-check, lint, and unit tests
+  pass (`pnpm test`: 13 files, 45 tests).
 
 **Stop for review.**
 

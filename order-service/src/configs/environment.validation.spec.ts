@@ -11,6 +11,8 @@ describe('validateEnvironment', () => {
       APP_PORT: '3000',
       APP_ENV: 'development',
       KAFKA_CLIENT_ID: 'pooleno-order-service',
+      KAFKA_ORDER_EVENTS_TOPIC: 'pooleno.order-events',
+      OUTBOX_BATCH_SIZE: '20',
     });
   });
 
@@ -24,5 +26,24 @@ describe('validateEnvironment', () => {
     expect(() =>
       validateEnvironment({ KAFKA_BROKERS: 'localhost:9092' }),
     ).toThrow('DATABASE_URL');
+  });
+
+  it('validates the event topic and bounded outbox settings', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        KAFKA_ORDER_EVENTS_TOPIC: 'bad topic',
+      }),
+    ).toThrow('KAFKA_ORDER_EVENTS_TOPIC');
+    expect(() =>
+      validateEnvironment({ ...validEnvironment, OUTBOX_BATCH_SIZE: '501' }),
+    ).toThrow('OUTBOX_BATCH_SIZE');
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        OUTBOX_BASE_BACKOFF_MS: '5000',
+        OUTBOX_MAX_BACKOFF_MS: '1000',
+      }),
+    ).toThrow('must not exceed');
   });
 });

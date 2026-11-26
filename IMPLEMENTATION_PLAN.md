@@ -1622,6 +1622,13 @@ integration tests. - Updated README with API examples.
 
 ## Phase 7 --- Transactional Outbox publisher
 
+**Implementation status:** Implemented on 2026-11-26. Type-check, lint,
+build, and unit tests pass. PostgreSQL claim/lease integration coverage is
+added, but integration tests were skipped because `TEST_DATABASE_URL` is
+not set; no Kafka broker was available for broker-level verification. Run
+the integration suite against PostgreSQL and Kafka before marking this
+phase complete.
+
 **Goal:** Reliably publish committed order events to Kafka.
 
 **Tasks** 1. Add Kafka to Docker Compose. 2. Define Kafka topic
@@ -1638,12 +1645,18 @@ window.
 case/worker. - Event contract and validation. - Docker Compose Kafka
 configuration. - Integration tests.
 
-**Acceptance criteria** - An order and outbox event are committed
-atomically. - Publisher eventually publishes pending events when Kafka
-is available. - A failed publish does not mark an event published. -
-Crash after broker acknowledgement may produce a duplicate, but event ID
-remains stable. - No database transaction is held open during Kafka
-network publication. - Same-market ordering limitations are documented.
+**Acceptance criteria**
+
+- [x] Order and outbox event remain atomically committed by the Phase 5 unit of work.
+- [x] A polling worker claims rows with typed Prisma queries in a serializable transaction, retrying serialization conflicts, and uses expiring leases.
+- [x] Kafka publication uses the stable event ID and market key.
+- [x] Failed publish is recorded with bounded exponential retry; it is not marked published.
+- [x] Publication occurs after the claim transaction closes.
+- [x] Duplicate publication after the broker-ack/database-ack crash window retains the same event ID.
+- [x] Same-market ordering limitations are documented.
+- [x] Type-check, lint, unit tests, and build pass (`pnpm test`: 17 files, 56 tests).
+- [ ] PostgreSQL claim/lease integration tests pass against `TEST_DATABASE_URL` (not run: variable unavailable).
+- [ ] Kafka broker-level delivery is verified (not run: broker unavailable in this environment).
 
 **Stop for review.**
 

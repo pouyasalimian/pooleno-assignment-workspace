@@ -21,6 +21,7 @@ import {
   ProcessedEventStatus,
 } from '../../src/generated/prisma/client.js';
 import { PrismaService } from '../../src/infrastructure/database/prisma.service.js';
+import { PrismaOutboxPublicationRepository } from '../../src/infrastructure/persistence/repositories/prisma-outbox-publication.repository.js';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integrationDescribe = testDatabaseUrl ? describe : describe.skip;
@@ -294,6 +295,100 @@ integrationDescribe('PostgreSQL persistence', () => {
       await prisma.outboxEvent.deleteMany({
         where: { id: { in: [seededOutboxId, recoveryEventId] } },
       });
+    }
+  });
+
+  it('claims outbox rows exclusively, recovers expired leases, and honors retry times', async () => {
+    const id = randomUUID();
+    const aggregateId = randomUUID();
+    const repository = new PrismaOutboxPublicationRepository(prisma);
+    const claimedAt = new Date('2026-01-01T00:00:00.000Z');
+    const payload = {
+      eventId: id,
+      eventType: 'ORDER_ACCEPTED',
+      eventVersion: 1,
+      occurredAt: claimedAt.toISOString(),
+      aggregateId,
+      aggregateType: 'ORDER',
+      partitionKey: 'BTC-USD',
+      data: { orderId: aggregateId },
+    };
+    await prisma.outboxEvent.create({
+      data: {
+        id,
+        aggregateType: 'ORDER',
+        aggregateId,
+        eventType: 'ORDER_ACCEPTED',
+        eventVersion: 1,
+        occurredAt: claimedAt,
+        payload,
+      },
+    });
+
+    try {
+      const initialClaim = {
+        limit: 1,
+        maxAttempts: 3,
+        now: claimedAt,
+        leaseExpiresBefore: new Date(claimedAt.getTime() - 60_000),
+      };
+      const [firstWorker, secondWorker] = await Promise.all([
+        repository.claimReady({ ...initialClaim, workerId: 'worker-a' }),
+        repository.claimReady({ ...initialClaim, workerId: 'worker-b' }),
+      ]);
+      expect(firstWorker.length + secondWorker.length).toBe(1);
+      const winningWorker = firstWorker.length ? 'worker-a' : 'worker-b';
+      const expiredClaimTime = new Date(claimedAt.getTime() + 120_000);
+      const recovered = await repository.claimReady({
+        workerId: 'worker-recovered',
+        limit: 1,
+        maxAttempts: 3,
+        now: expiredClaimTime,
+        leaseExpiresBefore: new Date(expiredClaimTime.getTime() - 60_000),
+      });
+      expect(recovered).toHaveLength(1);
+      expect(recovered[0]).toMatchObject({ id, attempts: 2 });
+
+      const retryAt = new Date(expiredClaimTime.getTime() + 10_000);
+      await repository.recordFailure({
+        eventId: id,
+        workerId: 'worker-recovered',
+        error: 'broker timeout',
+        nextAttemptAt: retryAt,
+      });
+      const beforeRetry = await repository.claimReady({
+        workerId: winningWorker,
+        limit: 1,
+        maxAttempts: 3,
+        now: new Date(retryAt.getTime() - 1),
+        leaseExpiresBefore: new Date(retryAt.getTime() - 60_001),
+      });
+      expect(beforeRetry).toHaveLength(0);
+      const retry = await repository.claimReady({
+        workerId: winningWorker,
+        limit: 1,
+        maxAttempts: 3,
+        now: retryAt,
+        leaseExpiresBefore: new Date(retryAt.getTime() - 60_001),
+      });
+      expect(retry).toHaveLength(1);
+      expect(retry[0]?.attempts).toBe(3);
+      await repository.markPublished({
+        eventId: id,
+        workerId: winningWorker,
+        publishedAt: retryAt,
+      });
+      expect(
+        await repository.claimReady({
+          workerId: 'worker-after-publish',
+          limit: 1,
+          maxAttempts: 3,
+          now: new Date(retryAt.getTime() + 120_000),
+          leaseExpiresBefore: new Date(retryAt.getTime() + 60_000),
+        }),
+      ).toHaveLength(0);
+    } finally {
+      await prisma.outboxEvent.deleteMany({ where: { id } });
     }
   });
 });

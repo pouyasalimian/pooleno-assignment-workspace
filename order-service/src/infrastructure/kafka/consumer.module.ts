@@ -9,9 +9,12 @@ import { KafkaEventProducer } from './kafka-event.producer.js';
 import { KafkaOrderConsumerWorker } from './kafka-order-consumer.worker.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
 import { PrismaProcessedEventRepository } from '../persistence/repositories/prisma-processed-event.repository.js';
+import { ProcessMetricsModule } from '../../observability/process-metrics.module.js';
+import { ConsumerHealthController } from './consumer-health.controller.js';
 
 @Module({
-  imports: [InfrastructureModule, PersistenceModule],
+  imports: [InfrastructureModule, PersistenceModule, ProcessMetricsModule],
+  controllers: [ConsumerHealthController],
   providers: [
     MockExternalExecutionClient,
     KafkaEventProducer,

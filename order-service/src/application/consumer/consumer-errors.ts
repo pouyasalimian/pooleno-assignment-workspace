@@ -27,7 +27,11 @@ export class TransientExecutionError extends Error {
 export class RetryableConsumerError extends Error {
   readonly retriable = true;
 
-  constructor(message: string, options?: ErrorOptions) {
+  constructor(
+    message: string,
+    readonly attempts: number,
+    options?: ErrorOptions,
+  ) {
     super(message, options);
     this.name = 'RetryableConsumerError';
   }

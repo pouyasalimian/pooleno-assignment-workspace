@@ -5,9 +5,15 @@ import {
   BeforeApplicationShutdown,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Kafka, type Consumer, type EachMessagePayload } from 'kafkajs';
+import {
+  Kafka,
+  type Admin,
+  type Consumer,
+  type EachMessagePayload,
+} from 'kafkajs';
 import { HandleOrderEventMessage } from '../../application/consumer/handle-order-event-message.use-case.js';
 import { RetryableConsumerError } from '../../application/consumer/consumer-errors.js';
+import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
 
 @Injectable()
 export class KafkaOrderConsumerWorker
@@ -20,11 +26,23 @@ export class KafkaOrderConsumerWorker
   private consumer?: Consumer;
   private startPromise?: Promise<void>;
   private stopping = false;
+  private ready = false;
+  private readonly shutdownGraceMs: number;
+  private readonly lagPollIntervalMs: number;
+  private admin?: Admin;
+  private lagTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly handler: HandleOrderEventMessage,
     config: ConfigService,
+    private readonly metrics: ProcessMetricsService,
   ) {
+    this.shutdownGraceMs = Number(
+      config.getOrThrow('SHUTDOWN_GRACE_PERIOD_MS'),
+    );
+    this.lagPollIntervalMs = Number(
+      config.getOrThrow('CONSUMER_LAG_POLL_INTERVAL_MS'),
+    );
     this.groupId = config.getOrThrow<string>('KAFKA_CONSUMER_GROUP_ID');
     this.topic = config.getOrThrow<string>('KAFKA_ORDER_EVENTS_TOPIC');
     this.kafka = new Kafka({
@@ -48,13 +66,23 @@ export class KafkaOrderConsumerWorker
 
   async beforeApplicationShutdown(): Promise<void> {
     this.stopping = true;
+    this.ready = false;
+    if (this.lagTimer) clearInterval(this.lagTimer);
     if (this.consumer) {
       try {
-        await this.consumer.stop();
+        const stopped = await settlesWithin(
+          this.consumer.stop(),
+          this.shutdownGraceMs,
+        );
+        if (!stopped)
+          this.logger.warn(
+            'Consumer did not drain within shutdown grace; unfinished offsets remain uncommitted',
+          );
       } catch (error) {
         this.logger.warn(`Consumer stop failed: ${errorMessage(error)}`);
       }
     }
+    if (this.admin) await this.admin.disconnect().catch(() => undefined);
     await this.startPromise;
     if (this.consumer) {
       try {
@@ -70,6 +98,15 @@ export class KafkaOrderConsumerWorker
       const consumer = this.kafka.consumer({ groupId: this.groupId });
       this.consumer = consumer;
       try {
+        consumer.on(consumer.events.GROUP_JOIN, () => {
+          this.ready = true;
+          this.metrics.setGauge('consumer.ready', 1);
+        });
+        consumer.on(consumer.events.CRASH, () => {
+          this.ready = false;
+          this.metrics.setGauge('consumer.ready', 0);
+          this.metrics.increment('consumer.restarts_total');
+        });
         await consumer.connect();
         if (this.stopping) {
           await consumer.disconnect();
@@ -85,11 +122,22 @@ export class KafkaOrderConsumerWorker
           partitionsConsumedConcurrently: 1,
           eachMessage: (payload) => this.handleMessage(consumer, payload),
         });
+        this.ready = true;
+        this.metrics.setGauge('consumer.ready', 1);
+        this.admin = this.kafka.admin();
+        await this.admin.connect();
+        void this.refreshLag();
+        this.lagTimer = setInterval(
+          () => void this.refreshLag(),
+          this.lagPollIntervalMs,
+        );
         this.logger.log(
           `Consuming ${this.topic} in group ${this.groupId} (manual commits)`,
         );
         return;
       } catch (error) {
+        this.ready = false;
+        this.metrics.setGauge('consumer.ready', 0);
         if (this.stopping) return;
         this.logger.error(
           `Kafka consumer startup failed; retrying: ${errorMessage(error)}`,
@@ -102,6 +150,46 @@ export class KafkaOrderConsumerWorker
         if (this.consumer === consumer) this.consumer = undefined;
         await sleep(1_000);
       }
+    }
+  }
+
+  isReady(): boolean {
+    return this.ready && !this.stopping;
+  }
+
+  private async refreshLag(): Promise<void> {
+    if (!this.admin || this.stopping) return;
+    try {
+      const [committed, highWatermarks] = await Promise.all([
+        this.admin.fetchOffsets({
+          groupId: this.groupId,
+          topics: [this.topic],
+        }),
+        this.admin.fetchTopicOffsets(this.topic),
+      ]);
+      const watermarkByPartition = new Map(
+        highWatermarks.map((partition) => [
+          partition.partition,
+          { high: BigInt(partition.offset), low: BigInt(partition.low) },
+        ]),
+      );
+      let lag = 0n;
+      for (const topic of committed) {
+        for (const partition of topic.partitions) {
+          const watermark = watermarkByPartition.get(partition.partition);
+          if (!watermark) continue;
+          const committedOffset =
+            partition.offset === '-1'
+              ? watermark.low
+              : BigInt(partition.offset);
+          const difference = watermark.high - committedOffset;
+          if (difference > 0n) lag += difference;
+        }
+      }
+      this.metrics.setGauge('consumer.lag', Number(lag));
+    } catch (error) {
+      this.logger.warn(`Consumer lag poll failed: ${errorMessage(error)}`);
+      this.metrics.setGauge('consumer.lag', -1);
     }
   }
 
@@ -125,7 +213,7 @@ export class KafkaOrderConsumerWorker
     }, 3_000);
 
     try {
-      await this.handler.execute(
+      const result = await this.handler.execute(
         {
           topic,
           partition,
@@ -143,14 +231,66 @@ export class KafkaOrderConsumerWorker
             },
           ]),
       );
+      this.metrics.increment(`consumer.${result.outcome}_total`);
+      this.metrics.increment(
+        'consumer.retry_attempts_total',
+        Math.max(0, result.attempts - 1),
+      );
+      this.logger.log(
+        JSON.stringify({
+          event: 'consumer_message_handled',
+          eventId: result.eventId,
+          outcome: result.outcome,
+          attempts: result.attempts,
+          topic,
+          partition,
+          offset: message.offset,
+        }),
+      );
     } catch (error) {
-      if (error instanceof RetryableConsumerError) throw error;
+      this.metrics.increment('consumer.failures_total');
+      if (error instanceof RetryableConsumerError) {
+        this.metrics.increment(
+          'consumer.retry_attempts_total',
+          Math.max(0, error.attempts - 1),
+        );
+        this.logger.error(
+          JSON.stringify({
+            event: 'consumer_message_failed',
+            eventId: headerValue(message.headers?.eventId),
+            topic,
+            partition,
+            offset: message.offset,
+            attempts: error.attempts,
+            error: error.message,
+          }),
+        );
+        throw error;
+      }
       throw new RetryableConsumerError(
         `Consumer handler failed for ${topic}[${partition}]@${message.offset}: ${errorMessage(error)}`,
+        1,
       );
     } finally {
       clearInterval(heartbeatTimer);
     }
+  }
+}
+
+async function settlesWithin(
+  promise: Promise<unknown>,
+  timeoutMs: number,
+): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

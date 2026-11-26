@@ -7,6 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { PublishOutboxBatch } from '../../application/outbox/publish-outbox-batch.use-case.js';
+import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
 
 @Injectable()
 export class OutboxPublisherWorker
@@ -17,6 +18,7 @@ export class OutboxPublisherWorker
   private readonly intervalMs: number;
   private readonly batchSize: number;
   private readonly leaseMs: number;
+  private readonly shutdownGraceMs: number;
   private timer?: NodeJS.Timeout;
   private activePoll?: Promise<void>;
   private stopping = false;
@@ -24,10 +26,14 @@ export class OutboxPublisherWorker
   constructor(
     private readonly publisher: PublishOutboxBatch,
     config: ConfigService,
+    private readonly metrics: ProcessMetricsService,
   ) {
     this.intervalMs = Number(config.getOrThrow('OUTBOX_POLL_INTERVAL_MS'));
     this.batchSize = Number(config.getOrThrow('OUTBOX_BATCH_SIZE'));
     this.leaseMs = Number(config.getOrThrow('OUTBOX_LEASE_MS'));
+    this.shutdownGraceMs = Number(
+      config.getOrThrow('SHUTDOWN_GRACE_PERIOD_MS'),
+    );
   }
 
   onApplicationBootstrap(): void {
@@ -39,7 +45,17 @@ export class OutboxPublisherWorker
   async beforeApplicationShutdown(): Promise<void> {
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
-    await this.activePoll;
+    if (this.activePoll) {
+      const drained = await settlesWithin(
+        this.activePoll,
+        this.shutdownGraceMs,
+      );
+      if (!drained) {
+        this.logger.warn(
+          'Outbox poll exceeded shutdown grace; its lease will recover after expiry',
+        );
+      }
+    }
   }
 
   private poll(): void {
@@ -51,9 +67,31 @@ export class OutboxPublisherWorker
         leaseMs: this.leaseMs,
       })
       .then((result) => {
+        this.metrics.increment('outbox.published_total', result.published);
+        this.metrics.increment('outbox.publish_failures_total', result.failed);
+        this.metrics.setGauge('outbox.last_batch_size', result.claimed);
+        for (const eventId of result.publishedEventIds) {
+          this.logger.log(
+            JSON.stringify({ event: 'outbox_published', eventId }),
+          );
+        }
+        for (const failure of result.failures) {
+          this.logger.error(
+            JSON.stringify({
+              event: 'outbox_publish_failed',
+              eventId: failure.eventId,
+              error: failure.error,
+            }),
+          );
+        }
         if (result.published || result.failed) {
           this.logger.log(
-            `Outbox batch: ${result.published} published, ${result.failed} failed`,
+            JSON.stringify({
+              event: 'outbox_batch_complete',
+              published: result.published,
+              failed: result.failed,
+              claimed: result.claimed,
+            }),
           );
         }
       })
@@ -66,5 +104,22 @@ export class OutboxPublisherWorker
       .finally(() => {
         this.activePoll = undefined;
       });
+  }
+}
+
+async function settlesWithin(
+  promise: Promise<void>,
+  timeoutMs: number,
+): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }

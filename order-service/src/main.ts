@@ -22,6 +22,9 @@ async function bootstrap() {
   );
 
   const configService = app.get(ConfigService);
+  app.getHttpServer().requestTimeout = Number(
+    configService.getOrThrow('HTTP_REQUEST_TIMEOUT_MS'),
+  );
 
   const appEnv = configService.get<string>('APP_ENV', 'development');
   if (appEnv === 'development') {

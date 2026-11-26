@@ -1734,16 +1734,18 @@ policy. - Consumer integration tests.
 
 **Goal:** Make all three processes robust and deployment-ready.
 
-**Tasks** 1. Add graceful shutdown to API, outbox worker, and consumer.
-2. Add liveness/readiness endpoints or equivalent process health
-reporting. 3. Ensure API readiness waits for order-book rebuild. 4.
-Ensure consumer stops polling and finishes/abandons in-flight work
-safely. 5. Ensure outbox leases recover after worker termination. 6. Add
-structured logs and correlation/event IDs. 7. Add basic metrics or
-observable counters for: - outbox backlog; - publication failures; -
-consumer lag; - retry count; - processing failures. 8. Add configurable
-timeouts and shutdown grace period. 9. Document Kubernetes deployment
-considerations without adding manifests.
+**Status: Implemented locally; broker/database failure verification remains pending.**
+
+**Tasks** 1. Add graceful shutdown to API, outbox worker, and consumer. ✓
+2. Add liveness/readiness endpoints. ✓ 3. Ensure API readiness waits for
+order-book rebuild. ✓ 4. Ensure consumer stops polling and leaves unfinished
+offsets uncommitted after its bounded drain period. ✓ 5. Claimed outbox rows
+remain recoverable through lease expiry. ✓ 6. Add structured event logs with
+event IDs for outbox and consumer processing. ✓ 7. Add counters/gauges for
+outbox backlog/publication failures and consumer outcomes/retries/failures,
+including consumer lag polling. ✓ 8. Add configurable HTTP request
+timeout and shutdown grace period. ✓ 9. Document Kubernetes probes and
+termination grace considerations. ✓
 
 **Deliverables** - Lifecycle handling. - Health checks. - Logging and
 basic metrics. - Deployment notes.
@@ -1754,6 +1756,10 @@ outbox rows are recoverable. - Health checks distinguish liveness from
 readiness. - Logs make a failed order/event traceable.
 
 **Stop for review.**
+
+Verification: typecheck, lint, unit tests, and build are the local checks for
+this phase. Kafka/PostgreSQL shutdown and lease recovery checks require the
+configured integration services and remain to be verified.
 
 ## Phase 11 --- End-to-end tests and failure scenarios
 

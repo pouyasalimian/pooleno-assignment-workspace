@@ -10,9 +10,11 @@ import { InfrastructureModule } from '../infrastructure.module.js';
 import { KafkaEventProducer } from '../kafka/kafka-event.producer.js';
 import { PrismaOutboxPublicationRepository } from '../persistence/repositories/prisma-outbox-publication.repository.js';
 import { OutboxPublisherWorker } from './outbox-publisher.worker.js';
+import { ProcessMetricsModule } from '../../observability/process-metrics.module.js';
+import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
 
 @Module({
-  imports: [InfrastructureModule],
+  imports: [InfrastructureModule, ProcessMetricsModule],
   providers: [
     KafkaEventProducer,
     { provide: EVENT_PRODUCER, useExisting: KafkaEventProducer },
@@ -43,9 +45,12 @@ import { OutboxPublisherWorker } from './outbox-publisher.worker.js';
     },
     {
       provide: OutboxPublisherWorker,
-      useFactory: (publisher: PublishOutboxBatch, config: ConfigService) =>
-        new OutboxPublisherWorker(publisher, config),
-      inject: [PublishOutboxBatch, ConfigService],
+      useFactory: (
+        publisher: PublishOutboxBatch,
+        config: ConfigService,
+        metrics: ProcessMetricsService,
+      ) => new OutboxPublisherWorker(publisher, config, metrics),
+      inject: [PublishOutboxBatch, ConfigService, ProcessMetricsService],
     },
   ],
 })

@@ -80,7 +80,13 @@ describe('PublishOutboxBatch', () => {
       leaseMs: 5_000,
     });
 
-    expect(result).toEqual({ claimed: 1, published: 1, failed: 0 });
+    expect(result).toEqual({
+      claimed: 1,
+      published: 1,
+      failed: 0,
+      publishedEventIds: [id],
+      failures: [],
+    });
     expect(calls).toEqual(['kafka', 'ack-db']);
     expect(messages[0]).toMatchObject({
       key: 'BTC-USD',
@@ -107,7 +113,13 @@ describe('PublishOutboxBatch', () => {
       leaseMs: 5_000,
     });
 
-    expect(result).toEqual({ claimed: 1, published: 0, failed: 1 });
+    expect(result).toEqual({
+      claimed: 1,
+      published: 0,
+      failed: 1,
+      publishedEventIds: [],
+      failures: [{ eventId: id, error: 'broker unavailable' }],
+    });
     expect(calls).toEqual(['kafka', 'failure-db']);
     expect(failures).toMatchObject([
       {

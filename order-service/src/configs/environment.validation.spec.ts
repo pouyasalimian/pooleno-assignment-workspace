@@ -10,6 +10,10 @@ describe('validateEnvironment', () => {
     expect(validateEnvironment(validEnvironment)).toMatchObject({
       APP_PORT: '3000',
       APP_ENV: 'development',
+      CONSUMER_HEALTH_PORT: '3002',
+      SHUTDOWN_GRACE_PERIOD_MS: '30000',
+      HTTP_REQUEST_TIMEOUT_MS: '30000',
+      CONSUMER_LAG_POLL_INTERVAL_MS: '15000',
       KAFKA_CLIENT_ID: 'pooleno-order-service',
       KAFKA_ORDER_EVENTS_TOPIC: 'pooleno.order-events',
       KAFKA_ORDER_EVENTS_DLQ_TOPIC: 'pooleno.order-events.dlq',
@@ -71,5 +75,20 @@ describe('validateEnvironment', () => {
         CONSUMER_RETRY_MAX_DELAY_MS: '1000',
       }),
     ).toThrow('must not exceed');
+  });
+
+  it('bounds process lifecycle and lag settings', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        SHUTDOWN_GRACE_PERIOD_MS: '10',
+      }),
+    ).toThrow('SHUTDOWN_GRACE_PERIOD_MS');
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        CONSUMER_LAG_POLL_INTERVAL_MS: '0',
+      }),
+    ).toThrow('CONSUMER_LAG_POLL_INTERVAL_MS');
   });
 });

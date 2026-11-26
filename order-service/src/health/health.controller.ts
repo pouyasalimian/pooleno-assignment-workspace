@@ -36,4 +36,30 @@ export class HealthController {
     );
     return status;
   }
+
+  @Get('live')
+  @ApiOkResponse({ description: 'The API process is alive.' })
+  live() {
+    return this.health.live();
+  }
+
+  @Get('ready')
+  @ApiOkResponse({ description: 'The API and its dependencies are ready.' })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'Order-book restoration or a dependency check is incomplete.',
+  })
+  async ready(@Res({ passthrough: true }) response: Response) {
+    const status = await this.health.readiness();
+    response.status(
+      status.status === 'ok' ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE,
+    );
+    return status;
+  }
+
+  @Get('metrics')
+  @ApiOkResponse({ description: 'Basic API and outbox runtime counters.' })
+  metrics() {
+    return this.health.metricsSnapshot();
+  }
 }

@@ -35,7 +35,11 @@ export class HandleOrderEventMessage {
   async execute(
     message: KafkaOrderMessage,
     commitOffset: () => Promise<void>,
-  ): Promise<'processed' | 'duplicate' | 'dead-lettered'> {
+  ): Promise<{
+    outcome: 'processed' | 'duplicate' | 'dead-lettered';
+    attempts: number;
+    eventId?: string;
+  }> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= this.retry.maxAttempts; attempt += 1) {
       try {
@@ -44,13 +48,21 @@ export class HandleOrderEventMessage {
           message.headerEventId,
         );
         await commitOffset();
-        return result.duplicate ? 'duplicate' : 'processed';
+        return {
+          outcome: result.duplicate ? 'duplicate' : 'processed',
+          attempts: attempt,
+          eventId: result.eventId,
+        };
       } catch (error) {
         if (error instanceof PermanentOrderEventError) {
           try {
             await this.routeToDeadLetter(message, error);
             await commitOffset();
-            return 'dead-lettered';
+            return {
+              outcome: 'dead-lettered',
+              attempts: attempt,
+              eventId: error.eventId,
+            };
           } catch (routingError) {
             lastError = routingError;
           }
@@ -66,6 +78,7 @@ export class HandleOrderEventMessage {
 
     throw new RetryableConsumerError(
       `Could not durably process ${message.topic}[${message.partition}]@${message.offset}: ${errorMessage(lastError)}`,
+      this.retry.maxAttempts,
     );
   }
 

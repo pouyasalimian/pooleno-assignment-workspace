@@ -7,6 +7,34 @@ export function validateEnvironment(config: Environment): Environment {
   if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
     throw new Error('APP_PORT must be an integer between 1 and 65535');
   }
+  const consumerHealthPort = parseBoundedInteger(
+    config.CONSUMER_HEALTH_PORT,
+    3002,
+    1,
+    65_535,
+    'CONSUMER_HEALTH_PORT',
+  );
+  const shutdownGracePeriodMs = parseBoundedInteger(
+    config.SHUTDOWN_GRACE_PERIOD_MS,
+    30_000,
+    1_000,
+    300_000,
+    'SHUTDOWN_GRACE_PERIOD_MS',
+  );
+  const httpRequestTimeoutMs = parseBoundedInteger(
+    config.HTTP_REQUEST_TIMEOUT_MS,
+    30_000,
+    1_000,
+    120_000,
+    'HTTP_REQUEST_TIMEOUT_MS',
+  );
+  const consumerLagPollIntervalMs = parseBoundedInteger(
+    config.CONSUMER_LAG_POLL_INTERVAL_MS,
+    15_000,
+    1_000,
+    120_000,
+    'CONSUMER_LAG_POLL_INTERVAL_MS',
+  );
 
   const appEnvironment = config.APP_ENV ?? 'development';
   if (!allowedEnvironments.has(appEnvironment)) {
@@ -165,6 +193,10 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     APP_PORT: String(port),
+    CONSUMER_HEALTH_PORT: String(consumerHealthPort),
+    SHUTDOWN_GRACE_PERIOD_MS: String(shutdownGracePeriodMs),
+    HTTP_REQUEST_TIMEOUT_MS: String(httpRequestTimeoutMs),
+    CONSUMER_LAG_POLL_INTERVAL_MS: String(consumerLagPollIntervalMs),
     APP_ENV: appEnvironment,
     KAFKA_CLIENT_ID: clientId,
     KAFKA_ORDER_EVENTS_TOPIC: topic,

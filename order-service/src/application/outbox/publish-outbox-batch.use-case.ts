@@ -15,6 +15,8 @@ export interface PublishOutboxResult {
   claimed: number;
   published: number;
   failed: number;
+  publishedEventIds: string[];
+  failures: Array<{ eventId: string; error: string }>;
 }
 
 interface OrderAcceptedEnvelope {
@@ -51,6 +53,8 @@ export class PublishOutboxBatch {
     });
     let published = 0;
     let failed = 0;
+    const publishedEventIds: string[] = [];
+    const failures: Array<{ eventId: string; error: string }> = [];
 
     for (const event of events) {
       try {
@@ -72,6 +76,7 @@ export class PublishOutboxBatch {
         });
 
         published += 1;
+        publishedEventIds.push(event.id);
       } catch (error) {
         const message = errorMessage(error);
         const nextAttemptAt =
@@ -85,10 +90,17 @@ export class PublishOutboxBatch {
           nextAttemptAt,
         });
         failed += 1;
+        failures.push({ eventId: event.id, error: message });
       }
     }
 
-    return { claimed: events.length, published, failed };
+    return {
+      claimed: events.length,
+      published,
+      failed,
+      publishedEventIds,
+      failures,
+    };
   }
 
   private backoffMs(attempt: number): number {

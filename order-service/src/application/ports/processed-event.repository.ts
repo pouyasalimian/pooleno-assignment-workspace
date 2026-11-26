@@ -1,7 +1,7 @@
 export type ProcessedEventRecord = {
   eventId: string;
   eventType: string;
-  status: 'SUCCEEDED';
+  status: 'SUCCEEDED' | 'FAILED';
   processedAt: Date;
   externalReference: string | null;
   lastError: string | null;
@@ -15,4 +15,9 @@ export interface ProcessedEventRepository {
       'eventId' | 'eventType' | 'externalReference'
     >,
   ): Promise<void>;
+  recordFailure(event: {
+    eventId: string;
+    eventType: string;
+    lastError: string;
+  }): Promise<void>;
 }

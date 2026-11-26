@@ -22,6 +22,8 @@ import {
 } from '../../src/generated/prisma/client.js';
 import { PrismaService } from '../../src/infrastructure/database/prisma.service.js';
 import { PrismaOutboxPublicationRepository } from '../../src/infrastructure/persistence/repositories/prisma-outbox-publication.repository.js';
+import { PrismaProcessedEventRepository } from '../../src/infrastructure/persistence/repositories/prisma-processed-event.repository.js';
+import { ProcessOrderEventUseCase } from '../../src/application/consumer/process-order-event.use-case.js';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integrationDescribe = testDatabaseUrl ? describe : describe.skip;
@@ -146,6 +148,76 @@ integrationDescribe('PostgreSQL persistence', () => {
       ).rejects.toMatchObject({
         code: 'P2002',
       });
+    } finally {
+      await prisma.processedEvent.deleteMany({ where: { eventId } });
+    }
+  });
+
+  it('durably records permanent consumer failures idempotently', async () => {
+    const eventId = randomUUID();
+    const repository = new PrismaProcessedEventRepository(prisma);
+    try {
+      await repository.recordFailure({
+        eventId,
+        eventType: 'ORDER_ACCEPTED',
+        lastError: 'permanent mock API rejection',
+      });
+      await repository.recordFailure({
+        eventId,
+        eventType: 'ORDER_ACCEPTED',
+        lastError: 'duplicate failure delivery',
+      });
+      const record = await prisma.processedEvent.findUnique({
+        where: { eventId },
+      });
+      expect(record).toMatchObject({
+        status: ProcessedEventStatus.FAILED,
+        lastError: 'permanent mock API rejection',
+      });
+    } finally {
+      await prisma.processedEvent.deleteMany({ where: { eventId } });
+    }
+  });
+
+  it('does not repeat the external effect when a processed Kafka event is redelivered', async () => {
+    const eventId = randomUUID();
+    const orderId = randomUUID();
+    const repository = new PrismaProcessedEventRepository(prisma);
+    let externalCalls = 0;
+    const processor = new ProcessOrderEventUseCase(repository, {
+      execute: async () => {
+        externalCalls += 1;
+        return { externalReference: 'mock-stable-reference' };
+      },
+    });
+    const body = JSON.stringify({
+      eventId,
+      eventType: 'ORDER_ACCEPTED',
+      eventVersion: 1,
+      occurredAt: new Date().toISOString(),
+      aggregateId: orderId,
+      aggregateType: 'ORDER',
+      partitionKey: 'BTC-USD',
+      data: {
+        orderId,
+        market: 'BTC-USD',
+        side: 'BUY',
+        type: 'LIMIT',
+        price: '100',
+        quantity: '1',
+      },
+    });
+
+    try {
+      const first = await processor.execute(body, eventId);
+      const redelivery = await processor.execute(body, eventId);
+      expect(first).toMatchObject({ status: 'SUCCEEDED', duplicate: false });
+      expect(redelivery).toMatchObject({
+        status: 'SUCCEEDED',
+        duplicate: true,
+      });
+      expect(externalCalls).toBe(1);
+      expect(await prisma.processedEvent.count({ where: { eventId } })).toBe(1);
     } finally {
       await prisma.processedEvent.deleteMany({ where: { eventId } });
     }

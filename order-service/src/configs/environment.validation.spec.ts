@@ -12,6 +12,10 @@ describe('validateEnvironment', () => {
       APP_ENV: 'development',
       KAFKA_CLIENT_ID: 'pooleno-order-service',
       KAFKA_ORDER_EVENTS_TOPIC: 'pooleno.order-events',
+      KAFKA_ORDER_EVENTS_DLQ_TOPIC: 'pooleno.order-events.dlq',
+      KAFKA_CONSUMER_GROUP_ID: 'pooleno-order-consumer',
+      MOCK_API_BASE_URL: 'http://localhost:3001',
+      CONSUMER_MAX_ATTEMPTS: '3',
       OUTBOX_BATCH_SIZE: '20',
     });
   });
@@ -43,6 +47,28 @@ describe('validateEnvironment', () => {
         ...validEnvironment,
         OUTBOX_BASE_BACKOFF_MS: '5000',
         OUTBOX_MAX_BACKOFF_MS: '1000',
+      }),
+    ).toThrow('must not exceed');
+  });
+
+  it('validates consumer, DLQ, and mock API settings', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        KAFKA_CONSUMER_GROUP_ID: ' ',
+      }),
+    ).toThrow('KAFKA_CONSUMER_GROUP_ID');
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        MOCK_API_BASE_URL: 'ftp://localhost',
+      }),
+    ).toThrow('MOCK_API_BASE_URL');
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        CONSUMER_RETRY_BASE_DELAY_MS: '2000',
+        CONSUMER_RETRY_MAX_DELAY_MS: '1000',
       }),
     ).toThrow('must not exceed');
   });

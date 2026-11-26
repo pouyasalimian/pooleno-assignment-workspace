@@ -1662,6 +1662,11 @@ configuration. - Integration tests.
 
 ## Phase 8 --- Mock external API
 
+**Implementation status:** Implemented on 2026-11-26 as the standalone
+`mock-api` Nest project beside `order-service`. It has its own package,
+lockfile, environment config, and run scripts, and does not require
+PostgreSQL or Kafka. Its type-check, lint, build, and tests pass.
+
 **Goal:** Provide a deterministic external dependency for consumer
 integration.
 
@@ -1674,13 +1679,25 @@ failure, and permanent failure.
 **Deliverables** - Mock API implementation. - API contract. - Tests. -
 Local run configuration.
 
-**Acceptance criteria** - Repeating the same idempotency key does not
-create a second logical effect. - Tests can reliably trigger success and
-failure scenarios. - No real external exchange integration exists.
+**Acceptance criteria**
+
+- [x] Repeating an idempotency key with the same payload returns the stored result without repeating the logical effect.
+- [x] Reusing a key with a different payload returns `409 Conflict`.
+- [x] Transient failure mode returns a configurable number of `503` responses before succeeding on retry.
+- [x] Permanent failure mode consistently returns `422`.
+- [x] Tests cover success, duplicate keys, transient failures, and permanent failures.
+- [x] No real external exchange integration exists; the mock stores idempotency state in memory.
+- [x] Standalone project type-check, lint, build, and unit tests pass (`mock-api`: 2 files, 7 tests).
 
 **Stop for review.**
 
 ## Phase 9 --- Kafka consumer and idempotent processing
+
+**Implementation status:** Implemented on 2026-11-26 as a separate
+`consumer.main.ts` Nest process. Type-check, lint, build, and unit tests
+pass. PostgreSQL migration/integration and Kafka broker integration
+remain to be run in an environment with the configured test database and
+broker.
 
 **Goal:** Process order events safely with at-least-once delivery.
 
@@ -1699,13 +1716,17 @@ duplicates, retries, failures, and crash windows.
 `ProcessOrderEventUseCase`. - Idempotency persistence. - Retry/DLQ
 policy. - Consumer integration tests.
 
-**Acceptance criteria** - Duplicate event delivery does not create
-duplicate external effects. - Offset is not committed before processing
-outcome is durable. - Consumer restarts safely handle redelivery. -
-Transient and permanent failures are treated differently. - The
-implementation claims at-least-once, not end-to-end exactly-once. -
-Same-partition processing order is not accidentally broken by
-uncontrolled concurrency.
+**Acceptance criteria**
+
+- [x] Duplicate processed events skip the mock API call; the event ID is the mock API idempotency key.
+- [x] Offsets are manually committed only after a success record or acknowledged DLQ plus terminal failure record.
+- [x] Transient failures use bounded exponential backoff with jitter and leave the Kafka offset uncommitted after exhaustion.
+- [x] Permanent event/external failures route to the DLQ; repeated failures use a stable DLQ key and idempotent failure record.
+- [x] Kafka consumer uses a named group, `autoCommit: false`, and one message at a time to preserve partition order.
+- [x] Delivery is documented as at least once; no end-to-end exactly-once claim is made.
+- [x] Type-check, lint, build, and unit tests pass (`pnpm test`: 19 files, 66 tests).
+- [ ] PostgreSQL migration and integration tests pass against `TEST_DATABASE_URL` (not run: variable unavailable).
+- [ ] Kafka broker redelivery and DLQ acknowledgement behavior are integration-tested (not run: broker unavailable).
 
 **Stop for review.**
 

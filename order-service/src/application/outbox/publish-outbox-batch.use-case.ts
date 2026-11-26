@@ -55,7 +55,7 @@ export class PublishOutboxBatch {
     for (const event of events) {
       try {
         const envelope = parseEnvelope(event);
-        await this.producer.publish({
+        await this.producer.publish(this.topic, {
           key: envelope.partitionKey,
           value: JSON.stringify(envelope),
           headers: {

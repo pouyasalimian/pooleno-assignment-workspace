@@ -11,7 +11,6 @@ export class KafkaEventProducer
   implements EventProducer, OnApplicationShutdown
 {
   private readonly producer: Producer;
-  private readonly topic: string;
   private connected = false;
   private connecting?: Promise<void>;
 
@@ -20,10 +19,6 @@ export class KafkaEventProducer
       .getOrThrow<string>('KAFKA_BROKERS')
       .split(',')
       .map((broker) => broker.trim());
-    this.topic = config.get<string>(
-      'KAFKA_ORDER_EVENTS_TOPIC',
-      'pooleno.order-events',
-    );
     const kafka = new Kafka({
       clientId: config.get<string>('KAFKA_CLIENT_ID', 'pooleno-order-service'),
       brokers,
@@ -32,10 +27,10 @@ export class KafkaEventProducer
     this.producer = kafka.producer({ allowAutoTopicCreation: true });
   }
 
-  async publish(message: EventMessage): Promise<void> {
+  async publish(topic: string, message: EventMessage): Promise<void> {
     await this.ensureConnected();
     await this.producer.send({
-      topic: this.topic,
+      topic,
       acks: -1,
       timeout: 30_000,
       messages: [

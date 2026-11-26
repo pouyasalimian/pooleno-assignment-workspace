@@ -25,4 +25,22 @@ export class PrismaProcessedEventRepository implements ProcessedEventRepository 
       data: ProcessedEventMapper.toCreateInput(event),
     });
   }
+
+  async recordFailure(event: {
+    eventId: string;
+    eventType: string;
+    lastError: string;
+  }): Promise<void> {
+    await this.prisma.processedEvent.createMany({
+      data: [
+        {
+          eventId: event.eventId,
+          eventType: event.eventType,
+          status: 'FAILED',
+          lastError: event.lastError.slice(0, 4_000),
+        },
+      ],
+      skipDuplicates: true,
+    });
+  }
 }

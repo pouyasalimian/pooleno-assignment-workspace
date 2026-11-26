@@ -57,6 +57,62 @@ export function validateEnvironment(config: Environment): Environment {
       'KAFKA_ORDER_EVENTS_TOPIC must be a valid Kafka topic name',
     );
   }
+  const consumerGroupId =
+    config.KAFKA_CONSUMER_GROUP_ID ?? 'pooleno-order-consumer';
+  if (!consumerGroupId.trim() || consumerGroupId.length > 255) {
+    throw new Error('KAFKA_CONSUMER_GROUP_ID must contain 1 to 255 characters');
+  }
+  const deadLetterTopic = config.KAFKA_ORDER_EVENTS_DLQ_TOPIC ?? `${topic}.dlq`;
+  if (
+    !/^[a-zA-Z0-9._-]{1,249}$/.test(deadLetterTopic) ||
+    deadLetterTopic === '.' ||
+    deadLetterTopic === '..'
+  ) {
+    throw new Error(
+      'KAFKA_ORDER_EVENTS_DLQ_TOPIC must be a valid Kafka topic name',
+    );
+  }
+  const mockApiBaseUrl = config.MOCK_API_BASE_URL ?? 'http://localhost:3001';
+  try {
+    const parsedMockUrl = new URL(mockApiBaseUrl);
+    if (!['http:', 'https:'].includes(parsedMockUrl.protocol))
+      throw new Error();
+  } catch {
+    throw new Error('MOCK_API_BASE_URL must be a valid HTTP or HTTPS URL');
+  }
+  const mockApiTimeoutMs = parseBoundedInteger(
+    config.MOCK_API_TIMEOUT_MS,
+    5_000,
+    100,
+    120_000,
+    'MOCK_API_TIMEOUT_MS',
+  );
+  const consumerMaxAttempts = parseBoundedInteger(
+    config.CONSUMER_MAX_ATTEMPTS,
+    3,
+    1,
+    20,
+    'CONSUMER_MAX_ATTEMPTS',
+  );
+  const consumerRetryBaseDelayMs = parseBoundedInteger(
+    config.CONSUMER_RETRY_BASE_DELAY_MS,
+    500,
+    50,
+    60_000,
+    'CONSUMER_RETRY_BASE_DELAY_MS',
+  );
+  const consumerRetryMaxDelayMs = parseBoundedInteger(
+    config.CONSUMER_RETRY_MAX_DELAY_MS,
+    10_000,
+    50,
+    300_000,
+    'CONSUMER_RETRY_MAX_DELAY_MS',
+  );
+  if (consumerRetryBaseDelayMs > consumerRetryMaxDelayMs) {
+    throw new Error(
+      'CONSUMER_RETRY_BASE_DELAY_MS must not exceed CONSUMER_RETRY_MAX_DELAY_MS',
+    );
+  }
 
   const outboxPollIntervalMs = parseBoundedInteger(
     config.OUTBOX_POLL_INTERVAL_MS,
@@ -112,6 +168,13 @@ export function validateEnvironment(config: Environment): Environment {
     APP_ENV: appEnvironment,
     KAFKA_CLIENT_ID: clientId,
     KAFKA_ORDER_EVENTS_TOPIC: topic,
+    KAFKA_CONSUMER_GROUP_ID: consumerGroupId,
+    KAFKA_ORDER_EVENTS_DLQ_TOPIC: deadLetterTopic,
+    MOCK_API_BASE_URL: mockApiBaseUrl.replace(/\/$/, ''),
+    MOCK_API_TIMEOUT_MS: String(mockApiTimeoutMs),
+    CONSUMER_MAX_ATTEMPTS: String(consumerMaxAttempts),
+    CONSUMER_RETRY_BASE_DELAY_MS: String(consumerRetryBaseDelayMs),
+    CONSUMER_RETRY_MAX_DELAY_MS: String(consumerRetryMaxDelayMs),
     OUTBOX_POLL_INTERVAL_MS: String(outboxPollIntervalMs),
     OUTBOX_BATCH_SIZE: String(outboxBatchSize),
     OUTBOX_MAX_ATTEMPTS: String(outboxMaxAttempts),

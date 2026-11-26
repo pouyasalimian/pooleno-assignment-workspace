@@ -23,7 +23,10 @@ export class ProcessedEventMapper {
     return {
       eventId: record.eventId,
       eventType: record.eventType,
-      status: 'SUCCEEDED',
+      status:
+        record.status === PrismaProcessedEventStatus.SUCCEEDED
+          ? 'SUCCEEDED'
+          : 'FAILED',
       processedAt: record.processedAt,
       externalReference: record.externalReference,
       lastError: record.lastError,

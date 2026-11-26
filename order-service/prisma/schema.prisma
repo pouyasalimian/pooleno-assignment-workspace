@@ -24,6 +24,7 @@ enum OrderStatus {
 
 enum ProcessedEventStatus {
   SUCCEEDED
+  FAILED
 }
 
 model Order {

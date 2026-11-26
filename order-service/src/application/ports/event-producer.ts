@@ -5,5 +5,5 @@ export interface EventMessage {
 }
 
 export interface EventProducer {
-  publish(message: EventMessage): Promise<void>;
+  publish(topic: string, message: EventMessage): Promise<void>;
 }

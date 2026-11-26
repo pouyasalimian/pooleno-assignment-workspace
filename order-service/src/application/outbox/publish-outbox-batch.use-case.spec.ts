@@ -54,7 +54,7 @@ function harness(options?: {
       },
     },
     {
-      publish: async (message) => {
+      publish: async (_topic, message) => {
         calls.push('kafka');
         messages.push(message);
         await options?.publish?.(message);

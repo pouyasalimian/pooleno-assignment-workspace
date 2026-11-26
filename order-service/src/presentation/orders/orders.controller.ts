@@ -10,7 +10,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { PlaceOrderUseCase } from '../../application/orders/place-order.use-case.js';
 import type { OrderRepository } from '../../application/ports/order.repository.js';
 import { ORDER_REPOSITORY } from '../../application/ports/persistence.tokens.js';
@@ -21,6 +28,11 @@ import { CreateOrderDto } from './create-order.dto.js';
 import { PaginationDto } from '../shared/pagination.dto.js';
 import { pageResponse } from '../shared/page-response.js';
 import { orderResponse } from './order-response.mapper.js';
+import {
+  CreateOrderResponseDto,
+  OrderPageResponseDto,
+  OrderResponseDto,
+} from '../shared/api-models.dto.js';
 
 @ApiTags('Orders')
 @Controller('orders')
@@ -31,8 +43,10 @@ export class OrdersController {
   ) {}
 
   @Post()
+  @ApiBody({ type: CreateOrderDto })
   @ApiCreatedResponse({
     description: 'Order and ORDER_ACCEPTED outbox event committed.',
+    type: CreateOrderResponseDto,
   })
   async create(@Body() dto: CreateOrderDto) {
     const result = await this.placeOrder.execute({
@@ -60,7 +74,12 @@ export class OrdersController {
   }
 
   @Get()
-  @ApiOkResponse({ description: 'Paginated orders.' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiOkResponse({
+    description: 'Paginated orders.',
+    type: OrderPageResponseDto,
+  })
   async list(@Query() pagination: PaginationDto) {
     const offset = (pagination.page - 1) * pagination.limit;
     const [items, total] = await Promise.all([
@@ -76,7 +95,8 @@ export class OrdersController {
   }
 
   @Get(':id')
-  @ApiOkResponse({ description: 'Order details.' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ description: 'Order details.', type: OrderResponseDto })
   async get(@Param('id', new ParseUUIDPipe()) id: string) {
     const order = await this.orders.findById(id);
     if (!order) throw new NotFoundException(`Order ${id} was not found`);

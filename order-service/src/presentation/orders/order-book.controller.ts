@@ -4,6 +4,8 @@ import { OrderBookRegistry } from '../../application/orders/order-book-registry.
 import { OrderSide } from '../../domain/order/enums/order-side.js';
 import { MarketSymbol } from '../../domain/order/value-objects/market-symbol.js';
 import { formatUnits } from '../../domain/order/value-objects/financial-precision.js';
+import { ApiParam } from '@nestjs/swagger';
+import { OrderBookResponseDto } from '../shared/api-models.dto.js';
 
 @ApiTags('Order book')
 @Controller('order-book')
@@ -11,8 +13,10 @@ export class OrderBookController {
   constructor(private readonly books: OrderBookRegistry) {}
 
   @Get(':market')
+  @ApiParam({ name: 'market', example: 'BTC-USD' })
   @ApiOkResponse({
     description: 'Current in-memory price levels for a market.',
+    type: OrderBookResponseDto,
   })
   get(@Param('market') marketValue: string) {
     const market = MarketSymbol.parse(marketValue);

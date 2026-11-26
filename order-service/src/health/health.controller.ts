@@ -7,6 +7,11 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { HealthService } from './health.service.js';
+import {
+  HealthMetricsResponseDto,
+  HealthResponseDto,
+  ReadinessResponseDto,
+} from './health-response.dto.js';
 
 @ApiTags('Health')
 @Controller('health')
@@ -24,6 +29,7 @@ export class HealthController {
   @ApiOperation({ summary: 'Check application and dependency status' })
   @ApiOkResponse({
     description: 'The application and dependencies are healthy.',
+    type: HealthResponseDto,
   })
   @ApiResponse({
     status: HttpStatus.SERVICE_UNAVAILABLE,
@@ -38,13 +44,22 @@ export class HealthController {
   }
 
   @Get('live')
-  @ApiOkResponse({ description: 'The API process is alive.' })
+  @ApiOkResponse({
+    description: 'The API process is alive.',
+    schema: {
+      type: 'object',
+      properties: { status: { type: 'string', example: 'ok' } },
+    },
+  })
   live() {
     return this.health.live();
   }
 
   @Get('ready')
-  @ApiOkResponse({ description: 'The API and its dependencies are ready.' })
+  @ApiOkResponse({
+    description: 'The API and its dependencies are ready.',
+    type: ReadinessResponseDto,
+  })
   @ApiResponse({
     status: HttpStatus.SERVICE_UNAVAILABLE,
     description: 'Order-book restoration or a dependency check is incomplete.',
@@ -58,7 +73,10 @@ export class HealthController {
   }
 
   @Get('metrics')
-  @ApiOkResponse({ description: 'Basic API and outbox runtime counters.' })
+  @ApiOkResponse({
+    description: 'Basic API and outbox runtime counters.',
+    type: HealthMetricsResponseDto,
+  })
   metrics() {
     return this.health.metricsSnapshot();
   }

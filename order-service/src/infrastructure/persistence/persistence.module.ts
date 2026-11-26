@@ -91,6 +91,8 @@ import { OrderBookReadiness } from '../../application/readiness/order-book-readi
     OrderBookRegistry,
     OrderBookReadiness,
     PlaceOrderUseCase,
+    ORDER_REPOSITORY,
+    TRADE_REPOSITORY,
     PrismaProcessedEventRepository,
   ],
 })

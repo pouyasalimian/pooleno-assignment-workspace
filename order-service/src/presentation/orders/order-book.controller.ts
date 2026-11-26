@@ -6,9 +6,10 @@ import { MarketSymbol } from '../../domain/order/value-objects/market-symbol.js'
 import { formatUnits } from '../../domain/order/value-objects/financial-precision.js';
 import { ApiParam } from '@nestjs/swagger';
 import { OrderBookResponseDto } from '../shared/api-models.dto.js';
+import { API_ROUTES } from '../../configs/configuration.constants.js';
 
 @ApiTags('Order book')
-@Controller('order-book')
+@Controller(API_ROUTES.ORDER_BOOK)
 export class OrderBookController {
   constructor(private readonly books: OrderBookRegistry) {}
 

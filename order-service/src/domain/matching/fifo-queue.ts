@@ -1,7 +1,4 @@
-interface QueueNode<T> {
-  value: T;
-  next?: QueueNode<T>;
-}
+import type { QueueNode } from './fifo-queue.types.js';
 
 /** Linked FIFO queue. Enqueue, peek, and dequeue are O(1). */
 export class FifoQueue<T> {

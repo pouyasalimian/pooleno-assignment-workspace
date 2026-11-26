@@ -3,13 +3,10 @@ import { Order } from '../order/order.js';
 import { OrderSide } from '../order/enums/order-side.js';
 import { OrderStatus } from '../order/enums/order-status.js';
 import { Trade } from '../trade/trade.js';
-import { MatchingPlan, type RestingOrderChange } from './matching-plan.js';
+import { MatchingPlan } from './matching-plan.js';
+import type { MatchingEngineOptions } from './matching-engine.types.js';
+import type { RestingOrderChange } from './matching-plan.types.js';
 import { OrderBook } from './order-book.js';
-
-export interface MatchingEngineOptions {
-  now?: () => Date;
-  createTradeId?: () => string;
-}
 
 export class MatchingEngine {
   private readonly now: () => Date;

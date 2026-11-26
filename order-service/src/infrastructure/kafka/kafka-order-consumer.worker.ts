@@ -14,6 +14,11 @@ import {
 import { HandleOrderEventMessage } from '../../application/consumer/handle-order-event-message.use-case.js';
 import { RetryableConsumerError } from '../../application/consumer/consumer-errors.js';
 import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
+import {
+  CONFIG_KEYS,
+  CONFIG_DEFAULTS,
+  KAFKA_CONSUMER_CLIENT_SUFFIX,
+} from '../../configs/configuration.constants.js';
 
 @Injectable()
 export class KafkaOrderConsumerWorker
@@ -38,17 +43,21 @@ export class KafkaOrderConsumerWorker
     private readonly metrics: ProcessMetricsService,
   ) {
     this.shutdownGraceMs = Number(
-      config.getOrThrow('SHUTDOWN_GRACE_PERIOD_MS'),
+      config.getOrThrow(CONFIG_KEYS.SHUTDOWN_GRACE_PERIOD_MS),
     );
     this.lagPollIntervalMs = Number(
-      config.getOrThrow('CONSUMER_LAG_POLL_INTERVAL_MS'),
+      config.getOrThrow(CONFIG_KEYS.CONSUMER_LAG_POLL_INTERVAL_MS),
     );
-    this.groupId = config.getOrThrow<string>('KAFKA_CONSUMER_GROUP_ID');
-    this.topic = config.getOrThrow<string>('KAFKA_ORDER_EVENTS_TOPIC');
+    this.groupId = config.getOrThrow<string>(
+      CONFIG_KEYS.KAFKA_CONSUMER_GROUP_ID,
+    );
+    this.topic = config.getOrThrow<string>(
+      CONFIG_KEYS.KAFKA_ORDER_EVENTS_TOPIC,
+    );
     this.kafka = new Kafka({
-      clientId: `${config.get<string>('KAFKA_CLIENT_ID', 'pooleno-order-service')}-consumer`,
+      clientId: `${config.get<string>(CONFIG_KEYS.KAFKA_CLIENT_ID, CONFIG_DEFAULTS.KAFKA_CLIENT_ID)}${KAFKA_CONSUMER_CLIENT_SUFFIX}`,
       brokers: config
-        .getOrThrow<string>('KAFKA_BROKERS')
+        .getOrThrow<string>(CONFIG_KEYS.KAFKA_BROKERS)
         .split(',')
         .map((broker) => broker.trim()),
       retry: {

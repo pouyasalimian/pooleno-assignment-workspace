@@ -5,22 +5,7 @@ import { Quantity } from './value-objects/quantity.js';
 import { OrderSide } from './enums/order-side.js';
 import { OrderStatus } from './enums/order-status.js';
 import { OrderType } from './enums/order-type.js';
-
-export interface CreateOrderInput {
-  id: string;
-  market: MarketSymbol;
-  side: OrderSide;
-  type: OrderType;
-  price: Price;
-  quantity: Quantity;
-  createdAt?: Date;
-}
-
-export interface RestoreOrderInput extends CreateOrderInput {
-  remainingQuantity: Quantity;
-  status: OrderStatus;
-  updatedAt: Date;
-}
+import type { CreateOrderInput, RestoreOrderInput } from './order.types.js';
 
 export class Order {
   private constructor(

@@ -3,9 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { Kafka } from 'kafkajs';
 import { PrismaService } from '../infrastructure/database/prisma.service.js';
 import { DEPENDENCY_CHECK_TIMEOUT_MS } from './health.constants.js';
-import type { HealthStatus } from './health-status.interface.js';
+import type {
+  HealthStatus,
+  ReadinessStatus,
+} from './health-status.interface.js';
 import { OrderBookReadiness } from '../application/readiness/order-book-readiness.js';
 import { ProcessMetricsService } from '../observability/process-metrics.service.js';
+import {
+  CONFIG_DEFAULTS,
+  CONFIG_KEYS,
+  KAFKA_HEALTH_CLIENT_SUFFIX,
+} from '../configs/configuration.constants.js';
 
 @Injectable()
 export class HealthService {
@@ -32,9 +40,7 @@ export class HealthService {
     };
   }
 
-  async readiness(): Promise<
-    HealthStatus & { checks: { orderBooks: string } }
-  > {
+  async readiness(): Promise<ReadinessStatus> {
     const status = await this.status();
     const booksReady = this.orderBookReadiness.isReady();
     return {
@@ -60,14 +66,14 @@ export class HealthService {
 
   private async checkKafka(): Promise<void> {
     const brokers = this.config
-      .getOrThrow<string>('KAFKA_BROKERS')
+      .getOrThrow<string>(CONFIG_KEYS.KAFKA_BROKERS)
       .split(',')
       .map((broker) => broker.trim())
       .filter(Boolean);
     const kafka = new Kafka({
       clientId: this.config.get<string>(
-        'KAFKA_CLIENT_ID',
-        'pooleno-order-service-health',
+        CONFIG_KEYS.KAFKA_CLIENT_ID,
+        `${CONFIG_DEFAULTS.KAFKA_CLIENT_ID}${KAFKA_HEALTH_CLIENT_SUFFIX}`,
       ),
       brokers,
       connectionTimeout: DEPENDENCY_CHECK_TIMEOUT_MS,

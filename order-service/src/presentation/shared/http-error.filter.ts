@@ -8,10 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DomainError } from '../../domain/errors/domain-error.js';
-
-interface PrismaKnownError extends Error {
-  code?: string;
-}
+import type { PrismaKnownError } from './http-error.types.js';
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {

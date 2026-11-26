@@ -5,6 +5,7 @@ import {
   PermanentOrderEventError,
 } from './consumer-errors.js';
 import { parseOrderAcceptedEvent } from './order-accepted-event.js';
+import type { ProcessOrderEventResult } from './process-order-event.types.js';
 
 export class ProcessOrderEventUseCase {
   constructor(
@@ -15,11 +16,7 @@ export class ProcessOrderEventUseCase {
   async execute(
     rawValue: string,
     headerEventId?: string,
-  ): Promise<{
-    eventId: string;
-    status: 'SUCCEEDED' | 'FAILED';
-    duplicate: boolean;
-  }> {
+  ): Promise<ProcessOrderEventResult> {
     const event = parseOrderAcceptedEvent(rawValue, headerEventId);
     const existing = await this.processedEvents.findById(event.eventId);
     if (existing) {

@@ -4,15 +4,9 @@ import type { OrderPlacementUnitOfWork } from '../ports/order-placement-unit-of-
 import { MatchingEngine } from '../../domain/matching/matching-engine.js';
 import { OrderBook } from '../../domain/matching/order-book.js';
 import { Order } from '../../domain/order/order.js';
-import type { Trade } from '../../domain/trade/trade.js';
 import { OrderBookRegistry } from './order-book-registry.js';
 import type { PlaceOrderCommand } from './place-order.command.js';
-
-export interface PlaceOrderResult {
-  order: Order;
-  trades: readonly Trade[];
-  eventId: string;
-}
+import type { PlaceOrderResult } from './place-order.types.js';
 
 export class PlaceOrderUseCase {
   constructor(

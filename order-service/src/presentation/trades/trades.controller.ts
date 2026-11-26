@@ -6,9 +6,10 @@ import { PaginationDto } from '../shared/pagination.dto.js';
 import { pageResponse } from '../shared/page-response.js';
 import { tradeResponse } from '../orders/order-response.mapper.js';
 import { TradePageResponseDto } from '../shared/api-models.dto.js';
+import { API_ROUTES } from '../../configs/configuration.constants.js';
 
 @ApiTags('Trades')
-@Controller('trades')
+@Controller(API_ROUTES.TRADES)
 export class TradesController {
   constructor(
     @Inject(TRADE_REPOSITORY) private readonly trades: TradeRepository,

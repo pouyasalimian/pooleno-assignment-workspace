@@ -5,6 +5,10 @@ import type {
   EventMessage,
   EventProducer,
 } from '../../application/ports/event-producer.js';
+import {
+  CONFIG_KEYS,
+  CONFIG_DEFAULTS,
+} from '../../configs/configuration.constants.js';
 
 @Injectable()
 export class KafkaEventProducer
@@ -16,11 +20,14 @@ export class KafkaEventProducer
 
   constructor(config: ConfigService) {
     const brokers = config
-      .getOrThrow<string>('KAFKA_BROKERS')
+      .getOrThrow<string>(CONFIG_KEYS.KAFKA_BROKERS)
       .split(',')
       .map((broker) => broker.trim());
     const kafka = new Kafka({
-      clientId: config.get<string>('KAFKA_CLIENT_ID', 'pooleno-order-service'),
+      clientId: config.get<string>(
+        CONFIG_KEYS.KAFKA_CLIENT_ID,
+        CONFIG_DEFAULTS.KAFKA_CLIENT_ID,
+      ),
       brokers,
       retry: { retries: 8 },
     });

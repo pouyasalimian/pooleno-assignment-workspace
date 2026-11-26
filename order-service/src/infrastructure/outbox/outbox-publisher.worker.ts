@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { PublishOutboxBatch } from '../../application/outbox/publish-outbox-batch.use-case.js';
 import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
+import { CONFIG_KEYS } from '../../configs/configuration.constants.js';
 
 @Injectable()
 export class OutboxPublisherWorker
@@ -28,11 +29,13 @@ export class OutboxPublisherWorker
     config: ConfigService,
     private readonly metrics: ProcessMetricsService,
   ) {
-    this.intervalMs = Number(config.getOrThrow('OUTBOX_POLL_INTERVAL_MS'));
-    this.batchSize = Number(config.getOrThrow('OUTBOX_BATCH_SIZE'));
-    this.leaseMs = Number(config.getOrThrow('OUTBOX_LEASE_MS'));
+    this.intervalMs = Number(
+      config.getOrThrow(CONFIG_KEYS.OUTBOX_POLL_INTERVAL_MS),
+    );
+    this.batchSize = Number(config.getOrThrow(CONFIG_KEYS.OUTBOX_BATCH_SIZE));
+    this.leaseMs = Number(config.getOrThrow(CONFIG_KEYS.OUTBOX_LEASE_MS));
     this.shutdownGraceMs = Number(
-      config.getOrThrow('SHUTDOWN_GRACE_PERIOD_MS'),
+      config.getOrThrow(CONFIG_KEYS.SHUTDOWN_GRACE_PERIOD_MS),
     );
   }
 

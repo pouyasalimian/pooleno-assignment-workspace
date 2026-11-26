@@ -2,8 +2,9 @@ import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
 import { KafkaOrderConsumerWorker } from './kafka-order-consumer.worker.js';
+import { API_ROUTES } from '../../configs/configuration.constants.js';
 
-@Controller('health')
+@Controller(API_ROUTES.HEALTH)
 export class ConsumerHealthController {
   constructor(
     private readonly worker: KafkaOrderConsumerWorker,

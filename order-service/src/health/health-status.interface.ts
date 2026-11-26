@@ -8,3 +8,7 @@ export interface HealthStatus {
     kafka: { status: DependencyStatus };
   };
 }
+
+export interface ReadinessStatus extends HealthStatus {
+  checks: { orderBooks: 'ready' | 'rebuilding' };
+}

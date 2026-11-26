@@ -9,6 +9,7 @@ import { KafkaEventProducer } from './kafka-event.producer.js';
 import { KafkaOrderConsumerWorker } from './kafka-order-consumer.worker.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
 import { PrismaProcessedEventRepository } from '../persistence/repositories/prisma-processed-event.repository.js';
+import { CONFIG_KEYS } from '../../configs/configuration.constants.js';
 import { ProcessMetricsModule } from '../../observability/process-metrics.module.js';
 import { ConsumerHealthController } from './consumer-health.controller.js';
 
@@ -39,14 +40,16 @@ import { ConsumerHealthController } from './consumer-health.controller.js';
           processor,
           processedEvents,
           producer,
-          config.getOrThrow('KAFKA_ORDER_EVENTS_DLQ_TOPIC'),
+          config.getOrThrow(CONFIG_KEYS.KAFKA_ORDER_EVENTS_DLQ_TOPIC),
           {
-            maxAttempts: Number(config.getOrThrow('CONSUMER_MAX_ATTEMPTS')),
+            maxAttempts: Number(
+              config.getOrThrow(CONFIG_KEYS.CONSUMER_MAX_ATTEMPTS),
+            ),
             baseDelayMs: Number(
-              config.getOrThrow('CONSUMER_RETRY_BASE_DELAY_MS'),
+              config.getOrThrow(CONFIG_KEYS.CONSUMER_RETRY_BASE_DELAY_MS),
             ),
             maxDelayMs: Number(
-              config.getOrThrow('CONSUMER_RETRY_MAX_DELAY_MS'),
+              config.getOrThrow(CONFIG_KEYS.CONSUMER_RETRY_MAX_DELAY_MS),
             ),
           },
         ),

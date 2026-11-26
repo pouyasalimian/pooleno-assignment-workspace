@@ -4,31 +4,12 @@ import type {
   OutboxPublicationRepository,
 } from '../ports/outbox-publication.repository.js';
 import type { JsonValue } from '../ports/outbox-event.repository.js';
-
-export interface PublishOutboxOptions {
-  maxAttempts: number;
-  baseBackoffMs: number;
-  maxBackoffMs: number;
-}
-
-export interface PublishOutboxResult {
-  claimed: number;
-  published: number;
-  failed: number;
-  publishedEventIds: string[];
-  failures: Array<{ eventId: string; error: string }>;
-}
-
-interface OrderAcceptedEnvelope {
-  eventId: string;
-  eventType: 'ORDER_ACCEPTED';
-  eventVersion: 1;
-  occurredAt: string;
-  aggregateId: string;
-  aggregateType: 'ORDER';
-  partitionKey: string;
-  data: { [key: string]: JsonValue };
-}
+import type {
+  OrderAcceptedEnvelope,
+  PublishOutboxBatchInput,
+  PublishOutboxOptions,
+  PublishOutboxResult,
+} from './publish-outbox-batch.types.js';
 
 export class PublishOutboxBatch {
   constructor(
@@ -39,11 +20,7 @@ export class PublishOutboxBatch {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async execute(input: {
-    workerId: string;
-    limit: number;
-    leaseMs: number;
-  }): Promise<PublishOutboxResult> {
+  async execute(input: PublishOutboxBatchInput): Promise<PublishOutboxResult> {
     const claimedAt = this.now();
     const events = await this.outbox.claimReady({
       ...input,

@@ -28,6 +28,7 @@ import { CreateOrderDto } from './create-order.dto.js';
 import { PaginationDto } from '../shared/pagination.dto.js';
 import { pageResponse } from '../shared/page-response.js';
 import { orderResponse } from './order-response.mapper.js';
+import { API_ROUTES } from '../../configs/configuration.constants.js';
 import {
   CreateOrderResponseDto,
   OrderPageResponseDto,
@@ -35,7 +36,7 @@ import {
 } from '../shared/api-models.dto.js';
 
 @ApiTags('Orders')
-@Controller('orders')
+@Controller(API_ROUTES.ORDERS)
 export class OrdersController {
   constructor(
     private readonly placeOrder: PlaceOrderUseCase,

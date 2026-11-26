@@ -5,21 +5,11 @@ import {
   PermanentOrderEventError,
   RetryableConsumerError,
 } from './consumer-errors.js';
-
-export interface KafkaOrderMessage {
-  topic: string;
-  partition: number;
-  offset: string;
-  key: string | null;
-  value: string | null;
-  headerEventId?: string;
-}
-
-export interface ConsumerRetryOptions {
-  maxAttempts: number;
-  baseDelayMs: number;
-  maxDelayMs: number;
-}
+import type {
+  ConsumerRetryOptions,
+  HandleOrderEventResult,
+  KafkaOrderMessage,
+} from './handle-order-event-message.types.js';
 
 export class HandleOrderEventMessage {
   constructor(
@@ -35,11 +25,7 @@ export class HandleOrderEventMessage {
   async execute(
     message: KafkaOrderMessage,
     commitOffset: () => Promise<void>,
-  ): Promise<{
-    outcome: 'processed' | 'duplicate' | 'dead-lettered';
-    attempts: number;
-    eventId?: string;
-  }> {
+  ): Promise<HandleOrderEventResult> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= this.retry.maxAttempts; attempt += 1) {
       try {

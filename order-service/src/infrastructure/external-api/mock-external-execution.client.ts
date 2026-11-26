@@ -9,6 +9,7 @@ import {
   PermanentExecutionError,
   TransientExecutionError,
 } from '../../application/consumer/consumer-errors.js';
+import { CONFIG_KEYS } from '../../configs/configuration.constants.js';
 
 @Injectable()
 export class MockExternalExecutionClient implements ExternalExecutionClient {
@@ -16,8 +17,8 @@ export class MockExternalExecutionClient implements ExternalExecutionClient {
   private readonly timeoutMs: number;
 
   constructor(config: ConfigService) {
-    this.baseUrl = config.getOrThrow<string>('MOCK_API_BASE_URL');
-    this.timeoutMs = Number(config.getOrThrow('MOCK_API_TIMEOUT_MS'));
+    this.baseUrl = config.getOrThrow<string>(CONFIG_KEYS.MOCK_API_BASE_URL);
+    this.timeoutMs = Number(config.getOrThrow(CONFIG_KEYS.MOCK_API_TIMEOUT_MS));
   }
 
   async execute(

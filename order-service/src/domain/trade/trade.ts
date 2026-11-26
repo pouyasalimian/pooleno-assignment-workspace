@@ -2,16 +2,7 @@ import { OrderInvariantError } from '../errors/domain-error.js';
 import { MarketSymbol } from '../order/value-objects/market-symbol.js';
 import { Price } from '../order/value-objects/price.js';
 import { Quantity } from '../order/value-objects/quantity.js';
-
-export interface CreateTradeInput {
-  id: string;
-  market: MarketSymbol;
-  buyOrderId: string;
-  sellOrderId: string;
-  price: Price;
-  quantity: Quantity;
-  createdAt?: Date;
-}
+import type { CreateTradeInput } from './trade.types.js';
 
 export class Trade {
   private constructor(

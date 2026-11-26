@@ -1,11 +1,7 @@
 import { MarketSymbol } from '../order/value-objects/market-symbol.js';
 import { Order } from '../order/order.js';
 import { Trade } from '../trade/trade.js';
-
-export interface RestingOrderChange {
-  readonly before: Order;
-  readonly after: Order;
-}
+import type { RestingOrderChange } from './matching-plan.types.js';
 
 /** Immutable description of matching results, ready for persistence then apply. */
 export class MatchingPlan {

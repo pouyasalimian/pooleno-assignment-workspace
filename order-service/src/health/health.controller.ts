@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { HealthService } from './health.service.js';
+import { API_ROUTES } from '../configs/configuration.constants.js';
 import {
   HealthMetricsResponseDto,
   HealthResponseDto,
@@ -14,7 +15,7 @@ import {
 } from './health-response.dto.js';
 
 @ApiTags('Health')
-@Controller('health')
+@Controller(API_ROUTES.HEALTH)
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 

@@ -12,6 +12,7 @@ import { PrismaOutboxPublicationRepository } from '../persistence/repositories/p
 import { OutboxPublisherWorker } from './outbox-publisher.worker.js';
 import { ProcessMetricsModule } from '../../observability/process-metrics.module.js';
 import { ProcessMetricsService } from '../../observability/process-metrics.service.js';
+import { CONFIG_KEYS } from '../../configs/configuration.constants.js';
 
 @Module({
   imports: [InfrastructureModule, ProcessMetricsModule],
@@ -34,11 +35,17 @@ import { ProcessMetricsService } from '../../observability/process-metrics.servi
         new PublishOutboxBatch(
           outbox,
           producer,
-          config.getOrThrow('KAFKA_ORDER_EVENTS_TOPIC'),
+          config.getOrThrow(CONFIG_KEYS.KAFKA_ORDER_EVENTS_TOPIC),
           {
-            maxAttempts: Number(config.getOrThrow('OUTBOX_MAX_ATTEMPTS')),
-            baseBackoffMs: Number(config.getOrThrow('OUTBOX_BASE_BACKOFF_MS')),
-            maxBackoffMs: Number(config.getOrThrow('OUTBOX_MAX_BACKOFF_MS')),
+            maxAttempts: Number(
+              config.getOrThrow(CONFIG_KEYS.OUTBOX_MAX_ATTEMPTS),
+            ),
+            baseBackoffMs: Number(
+              config.getOrThrow(CONFIG_KEYS.OUTBOX_BASE_BACKOFF_MS),
+            ),
+            maxBackoffMs: Number(
+              config.getOrThrow(CONFIG_KEYS.OUTBOX_MAX_BACKOFF_MS),
+            ),
           },
         ),
       inject: [OUTBOX_PUBLICATION_REPOSITORY, EVENT_PRODUCER, ConfigService],

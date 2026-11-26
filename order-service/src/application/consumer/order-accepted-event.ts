@@ -1,16 +1,5 @@
-import type { ExternalExecutionRequest } from '../ports/external-execution.client.js';
 import { PermanentOrderEventError } from './consumer-errors.js';
-
-export interface OrderAcceptedEvent {
-  eventId: string;
-  eventType: 'ORDER_ACCEPTED';
-  eventVersion: 1;
-  occurredAt: string;
-  aggregateId: string;
-  aggregateType: 'ORDER';
-  partitionKey: string;
-  data: ExternalExecutionRequest;
-}
+import type { OrderAcceptedEvent } from './order-accepted-event.types.js';
 
 // TODO: fix this
 const UUID =

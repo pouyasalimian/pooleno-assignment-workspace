@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ProcessMetricsSnapshot } from './process-metrics.types.js';
 
 @Injectable()
 export class ProcessMetricsService {
@@ -13,10 +14,7 @@ export class ProcessMetricsService {
     this.gauges.set(name, value);
   }
 
-  snapshot(): {
-    counters: Record<string, number>;
-    gauges: Record<string, number>;
-  } {
+  snapshot(): ProcessMetricsSnapshot {
     return {
       counters: Object.fromEntries(this.counters),
       gauges: Object.fromEntries(this.gauges),

@@ -1,5 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
+import { OrderSide as DomainOrderSide } from '../../src/domain/order/enums/order-side.js';
+import { OrderType as DomainOrderType } from '../../src/domain/order/enums/order-type.js';
+import { MatchingEngine } from '../../src/domain/matching/matching-engine.js';
+import { OrderBookRegistry } from '../../src/application/orders/order-book-registry.js';
+import { PlaceOrderUseCase } from '../../src/application/orders/place-order.use-case.js';
+import { RebuildOrderBooksService } from '../../src/application/orders/rebuild-order-books.service.js';
+import { InMemoryMarketLock } from '../../src/infrastructure/persistence/in-memory-market-lock.js';
+import { PrismaOrderPlacementUnitOfWork } from '../../src/infrastructure/persistence/prisma-order-placement-unit-of-work.js';
+import { PrismaOrderRepository } from '../../src/infrastructure/persistence/repositories/prisma-order.repository.js';
+import { MarketSymbol } from '../../src/domain/order/value-objects/market-symbol.js';
+import { Price } from '../../src/domain/order/value-objects/price.js';
+import { Quantity } from '../../src/domain/order/value-objects/quantity.js';
+import { Order as DomainOrder } from '../../src/domain/order/order.js';
 import {
   OrderSide,
   OrderStatus,
@@ -134,6 +147,153 @@ integrationDescribe('PostgreSQL persistence', () => {
       });
     } finally {
       await prisma.processedEvent.deleteMany({ where: { eventId } });
+    }
+  });
+
+  it('rolls back placement on outbox failure and rebuilds committed orders after restart', async () => {
+    const market = MarketSymbol.parse('R5TEST-USD');
+    const orderRepository = new PrismaOrderRepository(prisma);
+    const collisionRestingId = randomUUID();
+    const collisionIncomingId = randomUUID();
+    const collisionEventId = randomUUID();
+    const recoveryRestingId = randomUUID();
+    const recoveryIncomingId = randomUUID();
+    const recoveryEventId = randomUUID();
+    const seededOutboxId = collisionEventId;
+    const seededOrder = DomainOrder.create({
+      id: collisionRestingId,
+      market,
+      side: DomainOrderSide.SELL,
+      type: DomainOrderType.LIMIT,
+      price: Price.parse('100'),
+      quantity: Quantity.parse('1'),
+    });
+
+    try {
+      await orderRepository.create(seededOrder);
+      await prisma.outboxEvent.create({
+        data: {
+          id: seededOutboxId,
+          aggregateType: 'ORDER',
+          aggregateId: collisionRestingId,
+          eventType: 'ORDER_ACCEPTED',
+          eventVersion: 1,
+          payload: { eventId: collisionEventId },
+        },
+      });
+
+      const books = new OrderBookRegistry();
+      await new RebuildOrderBooksService(orderRepository, books).execute();
+      const failingUseCase = new PlaceOrderUseCase(
+        new MatchingEngine(),
+        books,
+        new InMemoryMarketLock(),
+        new PrismaOrderPlacementUnitOfWork(prisma),
+        () => collisionEventId,
+      );
+      await expect(
+        failingUseCase.execute({
+          id: collisionIncomingId,
+          market,
+          side: DomainOrderSide.BUY,
+          type: DomainOrderType.LIMIT,
+          price: Price.parse('101'),
+          quantity: Quantity.parse('1'),
+        }),
+      ).rejects.toMatchObject({ code: 'P2002' });
+
+      const [rolledBackIncoming, unchangedResting, rolledBackTrades] =
+        await Promise.all([
+          prisma.order.findUnique({ where: { id: collisionIncomingId } }),
+          prisma.order.findUnique({ where: { id: collisionRestingId } }),
+          prisma.trade.findMany({ where: { buyOrderId: collisionIncomingId } }),
+        ]);
+      expect(rolledBackIncoming).toBeNull();
+      expect(unchangedResting?.status).toBe(OrderStatus.OPEN);
+      expect(unchangedResting?.remainingQuantity.toFixed(8)).toBe('1.00000000');
+      expect(rolledBackTrades).toHaveLength(0);
+      expect(
+        books
+          .get(market)
+          ?.getOrder(collisionRestingId)
+          ?.remainingQuantity.toString(),
+      ).toBe('1');
+
+      await prisma.outboxEvent.delete({ where: { id: seededOutboxId } });
+      await prisma.order.delete({ where: { id: collisionRestingId } });
+
+      await orderRepository.create(
+        DomainOrder.create({
+          id: recoveryRestingId,
+          market,
+          side: DomainOrderSide.SELL,
+          type: DomainOrderType.LIMIT,
+          price: Price.parse('100'),
+          quantity: Quantity.parse('1'),
+        }),
+      );
+      const recoveryBooks = new OrderBookRegistry();
+      await new RebuildOrderBooksService(
+        orderRepository,
+        recoveryBooks,
+      ).execute();
+      const successfulUseCase = new PlaceOrderUseCase(
+        new MatchingEngine(),
+        recoveryBooks,
+        new InMemoryMarketLock(),
+        new PrismaOrderPlacementUnitOfWork(prisma),
+        () => recoveryEventId,
+      );
+      const placed = await successfulUseCase.execute({
+        id: recoveryIncomingId,
+        market,
+        side: DomainOrderSide.BUY,
+        type: DomainOrderType.LIMIT,
+        price: Price.parse('101'),
+        quantity: Quantity.parse('3'),
+      });
+      expect(placed.trades).toHaveLength(1);
+
+      const recoveredBooks = new OrderBookRegistry();
+      await new RebuildOrderBooksService(
+        orderRepository,
+        recoveredBooks,
+      ).execute();
+      const recoveredIncoming = recoveredBooks
+        .get(market)
+        ?.getOrder(recoveryIncomingId);
+      expect(recoveredIncoming?.remainingQuantity.toString()).toBe('2');
+      expect(recoveredIncoming?.status).toBe(OrderStatus.PARTIALLY_FILLED);
+      expect(
+        await prisma.trade.count({ where: { buyOrderId: recoveryIncomingId } }),
+      ).toBe(1);
+      expect(
+        await prisma.outboxEvent.findUnique({ where: { id: recoveryEventId } }),
+      ).not.toBeNull();
+    } finally {
+      await prisma.trade.deleteMany({
+        where: {
+          OR: [
+            { buyOrderId: { in: [collisionIncomingId, recoveryIncomingId] } },
+            { sellOrderId: { in: [collisionIncomingId, recoveryIncomingId] } },
+          ],
+        },
+      });
+      await prisma.order.deleteMany({
+        where: {
+          id: {
+            in: [
+              collisionIncomingId,
+              collisionRestingId,
+              recoveryIncomingId,
+              recoveryRestingId,
+            ],
+          },
+        },
+      });
+      await prisma.outboxEvent.deleteMany({
+        where: { id: { in: [seededOutboxId, recoveryEventId] } },
+      });
     }
   });
 });

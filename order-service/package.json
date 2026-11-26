@@ -16,6 +16,7 @@
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/",
     "test": "vitest run",
+    "test:integration": "vitest run --config ./vitest.integration.config.ts",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "db:generate": "prisma generate",

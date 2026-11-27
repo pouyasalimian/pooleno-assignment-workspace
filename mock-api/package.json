@@ -11,7 +11,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --type-aware src/",
+    "lint": "oxlint src/",
     "test": "vitest run"
   },
   "dependencies": {

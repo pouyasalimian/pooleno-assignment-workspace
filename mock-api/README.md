@@ -1,38 +1,20 @@
-# Pooleno Mock API
+# Mock Execution API
 
-Standalone NestJS service that simulates an external order execution API for local consumer integration. It does not connect to an exchange, PostgreSQL, or Kafka.
+Standalone NestJS test dependency for the order-service Kafka consumer. It provides an idempotent execution endpoint and configurable transient/permanent failure modes. Results are kept in memory and reset when this process restarts.
 
-## Run locally
+## Quick start
 
-Requirements: Node.js 24 and pnpm 10.
+From the repository root:
 
 ```bash
+cd mock-api
 pnpm install
 cp .env.example .env
 pnpm start:dev
 ```
 
-The service listens on `http://localhost:3001`. Its endpoint is `POST /mock/v1/executions` and it requires the `Idempotency-Key` header. The request body is:
+The service listens on port `3001` by default. Its endpoint is `POST /mock/v1/executions`; it requires an `Idempotency-Key` header. The order-service consumer uses this endpoint automatically when `MOCK_API_BASE_URL` points to it.
 
-```json
-{
-  "orderId": "aebbc7d2-5e55-4d89-87e5-f08e6c3e8d99",
-  "market": "BTC-USD",
-  "side": "BUY",
-  "type": "LIMIT",
-  "price": "65000.25",
-  "quantity": "0.01"
-}
-```
+Set `MOCK_API_FAILURE_MODE` to `none`, `transient`, or `permanent` to exercise consumer recovery. See [architecture and failure guarantees](../docs/ARCHITECTURE.md#consumer-idempotency-and-offsets).
 
-Repeating a key with the same body returns the same result and an `Idempotency-Replayed: true` response header. Reusing a key with different request data returns `409 Conflict`.
-
-## Failure modes
-
-- `MOCK_API_FAILURE_MODE=none` succeeds by default.
-- `MOCK_API_FAILURE_MODE=transient` returns `503` for the first `MOCK_API_TRANSIENT_FAILURES` calls for a key, then succeeds on retry.
-- `MOCK_API_FAILURE_MODE=permanent` always returns `422`.
-
-Successful idempotency results are kept in memory for this mock process. Restarting it clears that state.
-
-Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, and `pnpm build` to verify the project.
+Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, and `pnpm build` from this directory.

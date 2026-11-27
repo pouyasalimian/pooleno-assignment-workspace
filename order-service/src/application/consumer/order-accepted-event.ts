@@ -1,7 +1,6 @@
 import { PermanentOrderEventError } from './consumer-errors.js';
 import type { OrderAcceptedEvent } from './order-accepted-event.types.js';
 
-// TODO: fix this
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DECIMAL = /^(?=.*[1-9])\d+(?:\.\d{1,8})?$/;

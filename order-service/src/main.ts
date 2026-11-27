@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { SwaggerConfig } from './configs/swagger.config.js';
-import { HttpErrorFilter } from './presentation/shared/http-error.filter.js';
+import { HttpErrorFilter } from './api/shared/http-error.filter.js';
 import {
   API_GLOBAL_PREFIX,
   APPLICATION_ENVIRONMENTS,

@@ -8,4 +8,4 @@ import { TradesController } from './trades/trades.controller.js';
   imports: [PersistenceModule],
   controllers: [OrdersController, OrderBookController, TradesController],
 })
-export class PresentationModule {}
+export class ApiModule {}

@@ -242,7 +242,7 @@ The HTTP acceptance boundary is the PostgreSQL transaction plus the in-memory bo
 
 Relevant implementation files:
 
-- `order-service/src/presentation/orders/orders.controller.ts` — HTTP entry point and 201 response.
+- `order-service/src/api/orders/orders.controller.ts` — HTTP entry point and 201 response.
 - `order-service/src/application/orders/place-order.use-case.ts` — market lock, plan, transaction, and apply sequence.
 - `order-service/src/infrastructure/persistence/prisma-order-placement-unit-of-work.ts` — transaction-scoped repositories.
 - `order-service/src/application/outbox/publish-outbox-batch.use-case.ts` — claim, validate, publish, retry scheduling.

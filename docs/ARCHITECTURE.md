@@ -19,7 +19,7 @@ The order-service source follows DDD and Clean Architecture boundaries:
 
 - `domain` contains order/trade models, value objects, and matching structures without NestJS or persistence dependencies.
 - `application` contains use cases and ports.
-- `presentation` contains HTTP controllers, DTOs, and response mapping.
+- `api` contains HTTP controllers, DTOs, and response mapping and is composed through `ApiModule`.
 - `infrastructure` contains Prisma, Kafka, external HTTP, repository, and process-worker adapters.
 - Nest modules wire the use cases to ports and adapters. The API and consumer have separate entry points.
 

@@ -14,10 +14,10 @@ import { Order } from '../../src/domain/order/order.js';
 import { MarketSymbol } from '../../src/domain/order/value-objects/market-symbol.js';
 import { Price } from '../../src/domain/order/value-objects/price.js';
 import { Quantity } from '../../src/domain/order/value-objects/quantity.js';
-import { OrderBookController } from '../../src/presentation/orders/order-book.controller.js';
-import { OrdersController } from '../../src/presentation/orders/orders.controller.js';
-import { HttpErrorFilter } from '../../src/presentation/shared/http-error.filter.js';
-import { TradesController } from '../../src/presentation/trades/trades.controller.js';
+import { OrderBookController } from '../../src/api/orders/order-book.controller.js';
+import { OrdersController } from '../../src/api/orders/orders.controller.js';
+import { HttpErrorFilter } from '../../src/api/shared/http-error.filter.js';
+import { TradesController } from '../../src/api/trades/trades.controller.js';
 
 const market = MarketSymbol.parse('BTC-USD');
 const httpIntegrationDescribe =

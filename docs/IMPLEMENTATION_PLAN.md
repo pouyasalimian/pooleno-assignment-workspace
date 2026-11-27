@@ -164,12 +164,12 @@ Use dependency direction toward the domain.
 - **Infrastructure:** Prisma repositories, PostgreSQL transaction
   handling, Kafka adapters, outbox publisher, mock API client, logging
   and metrics adapters.
-- **Presentation:** HTTP controllers/routes, request DTOs, validation,
+- **API:** HTTP controllers/routes, request DTOs, validation,
   response mapping, and exception mapping.
 - **Bootstrap:** process-specific composition roots and dependency
   wiring.
 
-The domain must not import infrastructure or presentation modules.
+The domain must not import infrastructure or API modules.
 
 ### 3.3 Suggested project structure
 
@@ -209,7 +209,7 @@ src/
 │   ├── outbox/
 │   ├── external-api/
 │   └── observability/
-├── presentation/
+├── api/
 │   └── http/
 │       ├── controllers/
 │       ├── dto/

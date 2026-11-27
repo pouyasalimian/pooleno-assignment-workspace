@@ -416,6 +416,6 @@ The key invariants are checked at the boundaries where the structures are change
 - `order-service/src/domain/matching/binary-heap.ts` — price priority and non-mutating priority cursor.
 - `order-service/src/application/orders/place-order.use-case.ts` — lock, transaction, then in-memory apply sequence.
 - `order-service/src/application/orders/rebuild-order-books.service.ts` — active order loading and queue reconstruction.
-- `order-service/src/presentation/orders/order-book.controller.ts` — aggregated order-book response.
+- `order-service/src/api/orders/order-book.controller.ts` — aggregated order-book response.
 
 Matching behavior is covered by the unit specs beside these domain classes and by the placement/rebuild use-case specs.

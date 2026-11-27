@@ -1,8 +1,7 @@
+import { validate as uuidValidate } from 'uuid';
 import { PermanentOrderEventError } from './consumer-errors.js';
 import type { OrderAcceptedEvent } from './order-accepted-event.types.js';
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DECIMAL = /^(?=.*[1-9])\d+(?:\.\d{1,8})?$/;
 const MARKET = /^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/;
 
@@ -21,7 +20,7 @@ export function parseOrderAcceptedEvent(
   }
 
   const eventId =
-    typeof raw.eventId === 'string' && UUID.test(raw.eventId)
+    typeof raw.eventId === 'string' && uuidValidate(raw.eventId)
       ? raw.eventId
       : undefined;
   const eventType =
@@ -38,12 +37,12 @@ export function parseOrderAcceptedEvent(
     typeof raw.occurredAt !== 'string' ||
     !Number.isFinite(Date.parse(raw.occurredAt)) ||
     typeof raw.aggregateId !== 'string' ||
-    !UUID.test(raw.aggregateId) ||
+    !uuidValidate(raw.aggregateId) ||
     typeof raw.partitionKey !== 'string' ||
     !MARKET.test(raw.partitionKey) ||
     !isObject(data) ||
     typeof data.orderId !== 'string' ||
-    !UUID.test(data.orderId) ||
+    !uuidValidate(data.orderId) ||
     data.orderId !== raw.aggregateId ||
     typeof data.market !== 'string' ||
     !MARKET.test(data.market) ||
